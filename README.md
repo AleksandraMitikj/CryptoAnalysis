@@ -1,5 +1,7 @@
 # DAS 2025-26
-
+<!-- Iva Mitevska 231198
+Aleksandra Mitikj 231055
+Luka Miloshev 221116 -->
 
 
 ## Getting started
