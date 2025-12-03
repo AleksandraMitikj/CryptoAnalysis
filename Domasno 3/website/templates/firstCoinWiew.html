@@ -85,6 +85,37 @@
     .coin-image-panel img { width: 100vw; height: 110px; object-fit: contain; }
     .coin-main-area { padding: 28px 12px 0 16px; }
 }
+
+    .btn-green-style {
+    background-color: #A8FF65;
+    color: #1c2c0f;
+    font-weight: 600;
+    border-radius: 20px;
+    border: none;
+    padding: 7px 30px;
+    font-size: 1.1em;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.10);
+    text-align: center;
+    display: inline-block;
+    cursor: pointer;
+    text-decoration: none;
+}
+.btn-green-style:hover, .btn-green-style:focus {
+    background-color: #98e03a; /* slightly darker green on hover if desired */
+    color: #1c2c0f;
+    text-decoration: none;
+}
+.btn-row-right {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px; /* space between buttons */
+    margin-top: 5px;
+    margin-bottom: 8px;
+    width: 100%;
+    margin-left:-50px;
+}
+
+
 </style>
 <div class="coin-graph-layout">
     <div class="coin-image-panel">
@@ -95,6 +126,18 @@
             <span class="coin-name">{{ coin_name }}</span>
             <span class="coin-shortcut">{{ coin_shortcut }}</span>
         </div>
+    <div class="btn-row-right">
+        <a href="{{ url_for('auth.download_coin_data', coin_name=coin_name) }}"
+           class="btn-green-style">
+            Download
+        </a>
+        <a href="{{ url_for('auth.download_coin_data', coin_name=coin_name) }}"
+           class="btn-green-style">
+            Update
+        </a>
+    </div>
+
+
         <div class="graphs-block">
 
             <!-- OPEN -->
