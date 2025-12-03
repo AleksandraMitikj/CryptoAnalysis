@@ -96,18 +96,26 @@
     .currency-dropdown {
         margin-top: 20px;
         margin-bottom: 10px;
-        margin-left: 200px;
+        margin-left: 120px;
     }
     .dropdown-toggle {
-        background-color: #A8FF65;
-        color: #1c2c0f;
-        font-weight: 600;
-        border-radius: 20px;
+         background-color: #A8FF65;
+        color: #101c12;
+        font-weight: 700;
+        border-radius: 30px;
         border: none;
-        padding: 7px 30px 7px 30px;
-        font-size: 1.1em;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.10);
+        padding: 12px 60px;
+        font-size: 1.2em;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.25);
     }
+    .dropdown-toggle.currency-btn:hover,
+    .dropdown-toggle.currency-btn:focus {
+        background-color: #9be85d;
+        color: #101c12;
+        box-shadow: 0 6px 14px rgba(0,0,0,0.30);
+        outline: none;
+    }
+
     .dropdown-menu {
         min-width: 220px;
         max-height: 60vh;
@@ -124,8 +132,12 @@
     .dropdown-desc {
         color: #A8FF65;
         font-size: 1em;
-        margin-top: 6px;
-        margin-left: 150px;
+        margin-top: 12px;
+        margin-left: 155px;
+    }
+    .currency-dropdown .dropdown-menu-center {
+        left: 50%;
+        transform: translateX(-50%);
     }
 
         </style>
