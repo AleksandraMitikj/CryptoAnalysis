@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}COIN ANALYSIS{% endblock %}
+{% block content %}
+<style>
+.coin-graph-layout {
+    display: flex;
+    min-height: 92vh;
+    background: #093b2b;
+}
+.coin-image-panel {
+    width: 120px;
+    background: #195F47;
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+}
+.coin-image-panel img {
+    width: 100px;
+    height: 100vh;
+    object-fit: cover;
+    border-radius: 32px;
+    margin: 0 auto;
+}
+.coin-main-area {
+    flex: 1;
+    padding: 40px 24px 15px 56px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+}
+.coin-header {
+    display: flex;
+    align-items: baseline;
+    margin-bottom: 38px;
+    gap: 18px;
+    margin-left: 10px;
+}
+.coin-name {
+    color: #fff;
+    font-size: 2.8em;
+    font-weight: 800;
+    letter-spacing: -2px;
+}
+.coin-shortcut {
+    font-size: 1.25em;
+    color: #A8FF65;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+.graphs-block {
+    display: flex;
+    flex-direction: column;
+    gap: 34px;
+    margin-left: 12px;
+
+}
+.graph-placeholder {
+    background: #141e1b;
+    border-radius: 16px;
+    min-height: 210px;
+    box-shadow: 0 2px 14px rgba(22, 42, 30, 0.14);
+    padding: 16px 20px 12px 24px;
+    position: relative;
+    width: 95%;
+    padding-top: 55px;
+}
+.graph-title {
+    position: absolute;
+    top: 10px;
+    left: 32px;
+    color: #A8FF65;
+    font-weight: 700;
+    font-size: 1.1em;
+    letter-spacing: 1px;
+    z-index: 99;
+    margin-left: 370px;
+
+}
+@media (max-width:900px) {
+    .coin-graph-layout { flex-direction: column; }
+    .coin-image-panel { width: 100vw; height: 110px; min-width: auto; }
+    .coin-image-panel img { width: 100vw; height: 110px; object-fit: contain; }
+    .coin-main-area { padding: 28px 12px 0 16px; }
+}
+</style>
+<div class="coin-graph-layout">
+    <div class="coin-image-panel">
+        <img src="{{ url_for('static', filename='CoinsFalling.png' ) }}" alt="{{ coin_name }} image">
+    </div>
+    <div class="coin-main-area">
+        <div class="coin-header">
+            <span class="coin-name">{{ coin_name }}</span>
+            <span class="coin-shortcut">{{ coin_shortcut }}</span>
+        </div>
+        <div class="graphs-block">
+
+            <!-- OPEN -->
+            <div class="graph-placeholder">
+                <span class="graph-title">OPEN</span>
+                <canvas id="openChart"></canvas>
+            </div>
+            <!-- HIGH -->
+            <div class="graph-placeholder">
+                <span class="graph-title">HIGH</span>
+                <canvas id="highChart"></canvas>
+            </div>
+            <!-- LOW -->
+            <div class="graph-placeholder">
+                <span class="graph-title">LOW</span>
+                <canvas id="lowChart"></canvas>
+            </div>
+            <!-- CLOSE -->
+            <div class="graph-placeholder">
+                <span class="graph-title">CLOSE</span>
+                <canvas id="closeChart"></canvas>
+            </div>
+            <!-- VOLUME -->
+            <div class="graph-placeholder">
+                <span class="graph-title">VOLUME</span>
+                <canvas id="volumeChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // OPEN chart
+    new Chart(document.getElementById('openChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [{
+                label: 'OPEN',
+                data: {{ open_values|tojson }},
+                borderColor: '#A8FF65',
+                backgroundColor: 'rgba(168,255,101,0.10)',
+                fill: false,
+                tension: 0.1
+            }]
+        },
+        options: {plugins: {legend: { display: false } }, responsive: true}
+    });
+    // HIGH chart
+    new Chart(document.getElementById('highChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [{
+                label: 'HIGH',
+                data: {{ high_values|tojson }},
+                borderColor: '#ffbe76',
+                backgroundColor: 'rgba(255,190,118,0.13)',
+                fill: false,
+                tension: 0.1
+            }]
+        },
+        options: {plugins: {legend: { display: false } }, responsive: true}
+    });
+    // LOW chart
+    new Chart(document.getElementById('lowChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [{
+                label: 'LOW',
+                data: {{ low_values|tojson }},
+                borderColor: '#48dbfb',
+                backgroundColor: 'rgba(72,219,251,0.09)',
+                fill: false,
+                tension: 0.1
+            }]
+        },
+        options: {plugins: {legend: { display: false } }, responsive: true}
+    });
+    // CLOSE chart
+    new Chart(document.getElementById('closeChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [{
+                label: 'CLOSE',
+                data: {{ close_values|tojson }},
+                borderColor: '#EA738D',
+                backgroundColor: 'rgba(234,115,141,0.10)',
+                fill: false,
+                tension: 0.1
+            }]
+        },
+        options: {plugins: {legend: { display: false } }, responsive: true}
+    });
+    // VOLUME chart
+    new Chart(document.getElementById('volumeChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [{
+                label: 'VOLUME',
+                data: {{ volume_values|tojson }},
+                borderColor: '#E84118',
+                backgroundColor: 'rgba(232,65,24,0.13)',
+                fill: false,
+                tension: 0.1
+            }]
+        },
+        options: {plugins: {legend: { display: false } }, responsive: true}
+    });
+</script>
+{% endblock %}
+
