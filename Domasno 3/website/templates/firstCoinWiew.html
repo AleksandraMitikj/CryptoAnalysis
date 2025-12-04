@@ -116,6 +116,50 @@
 }
 
 
+.signal-button {
+    display: inline-block;
+    min-width: 120px;
+    text-align: center;
+    font-weight: bold;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 12px 25px;
+    border-radius: 25px;
+    border: 3px solid transparent;
+    animation: blink 1s step-end infinite;
+    user-select: none;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.signal-buy {
+    color: #00FF00 !important;
+    border: 2px solid #00CC00 !important;
+    animation: blink 1s step-end infinite;
+    padding: 5px 10px;
+    display: inline-block;
+}
+
+.signal-hold {
+    color: #FFFF00 !important;
+    border: 2px solid #CCCC00 !important;
+    animation: blink 1s step-end infinite;
+    padding: 5px 10px;
+    display: inline-block;
+}
+
+.signal-sell {
+    color: #FF0000 !important;
+    border: 2px solid #CC0000 !important;
+    animation: blink 1s step-end infinite;
+    padding: 5px 10px;
+    display: inline-block;
+}
+
+@keyframes blink {
+    50% { opacity: 0; }
+}
+
+
 </style>
 <div class="coin-graph-layout">
     <div class="coin-image-panel">
@@ -139,6 +183,18 @@
 
 
         <div class="graphs-block">
+
+    <div style="color:#A8FF65; margin-top:20px;">
+        {% if signal_values[-1] == 'BUY' %}
+            <span class="signal-buy">Last signal: BUY</span>
+        {% elif signal_values[-1] == 'HOLD' %}
+            <span class="signal-hold">Last signal: HOLD</span>
+        {% elif signal_values[-1] == 'SELL' %}
+            <span class="signal-sell">Last signal: SELL</span>
+        {% else %}
+            Last signal: {{ signal_values[-1] }}
+        {% endif %}
+    </div>
 
             <!-- OPEN -->
             <div class="graph-placeholder">
@@ -165,6 +221,48 @@
                 <span class="graph-title">VOLUME</span>
                 <canvas id="volumeChart"></canvas>
             </div>
+            <!-- RSI  NOVIIIIIIII -->
+            <div class="graph-placeholder">
+                <span class="graph-title">RSI</span>
+                <canvas id="rsiChart"></canvas>
+            </div>
+
+            <!-- MACD -->
+            <div class="graph-placeholder">
+                <span class="graph-title">MACD</span>
+                <canvas id="macdChart"></canvas>
+            </div>
+
+            <!-- STOCHASTIC -->
+            <div class="graph-placeholder">
+                <span class="graph-title">STOCHASTIC</span>
+                <canvas id="stochChart"></canvas>
+            </div>
+
+            <!-- ADX -->
+            <div class="graph-placeholder">
+                <span class="graph-title">ADX</span>
+                <canvas id="adxChart"></canvas>
+            </div>
+
+            <!-- CCI -->
+            <div class="graph-placeholder">
+                <span class="graph-title">CCI</span>
+                <canvas id="cciChart"></canvas>
+            </div>
+
+            <!-- SMA + EMA + WMA + BB -->
+            <div class="graph-placeholder">
+                <span class="graph-title">MOVING AVERAGES</span>
+                <canvas id="maChart"></canvas>
+            </div>
+
+            <!-- VOLUME MA -->
+            <div class="graph-placeholder">
+                <span class="graph-title">VOLUME MA</span>
+                <canvas id="vmaChart"></canvas>
+            </div>
+
         </div>
     </div>
 </div>
@@ -266,6 +364,124 @@
         },
         options: {plugins: {legend: { display: false } }, responsive: true}
     });
+        // RSI
+    new Chart(document.getElementById('rsiChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [{
+                data: {{ rsi_values|tojson }},
+                borderColor: '#ffffff',
+                backgroundColor: 'rgba(255,255,255,0.05)',
+                fill: false,
+                tension: 0.1,
+                pointRadius: 0
+            }]
+        },
+        options: {plugins: {legend: { display: false } }, responsive: true}
+    });
+
+    // MACD
+    new Chart(document.getElementById('macdChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [{
+                data: {{ macd_values|tojson }},
+                borderColor: '#ffdd59',
+                backgroundColor: 'rgba(255,221,89,0.10)',
+                fill: false,
+                tension: 0.1,
+                pointRadius: 0
+            }]
+        },
+        options: {plugins: {legend: { display: false } }, responsive: true}
+    });
+
+    // ST OCH, ADX, CCI – исто со stoch_values, adx_values, cci_values
+    // MA (SMA, EMA, WMA, BB):
+    // STOCHASTIC
+    new Chart(document.getElementById('stochChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [{
+                data: {{ stoch_values|tojson }},
+                borderColor: '#48dbfb',
+                backgroundColor: 'rgba(72,219,251,0.10)',
+                fill: false,
+                tension: 0.1,
+                pointRadius: 0
+            }]
+        },
+        options: {plugins: {legend: { display: false } }, responsive: true}
+    });
+
+    // ADX
+    new Chart(document.getElementById('adxChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [{
+                data: {{ adx_values|tojson }},
+                borderColor: '#ff6b6b',
+                backgroundColor: 'rgba(255,107,107,0.10)',
+                fill: false,
+                tension: 0.1,
+                pointRadius: 0
+            }]
+        },
+        options: {plugins: {legend: { display: false } }, responsive: true}
+    });
+
+    // CCI
+    new Chart(document.getElementById('cciChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [{
+                data: {{ cci_values|tojson }},
+                borderColor: '#A8FF65',
+                backgroundColor: 'rgba(168,255,101,0.10)',
+                fill: false,
+                tension: 0.1,
+                pointRadius: 0
+            }]
+        },
+        options: {plugins: {legend: { display: false } }, responsive: true}
+    });
+
+    // MA (SMA, EMA, WMA, BB)
+    new Chart(document.getElementById('maChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [
+                { label: 'SMA 20', data: {{ sma_values|tojson }}, borderColor: '#A8FF65', fill:false, pointRadius:0 },
+                { label: 'EMA 20', data: {{ ema_values|tojson }}, borderColor: '#ff6b6b', fill:false, pointRadius:0 },
+                { label: 'WMA 20', data: {{ wma_values|tojson }}, borderColor: '#1e90ff', fill:false, pointRadius:0 },
+                { label: 'BB Upper', data: {{ bb_upper|tojson }}, borderColor: '#ffffff', borderDash:[5,5], fill:false, pointRadius:0 },
+                { label: 'BB Lower', data: {{ bb_lower|tojson }}, borderColor: '#ffffff', borderDash:[5,5], fill:false, pointRadius:0 }
+            ]
+        },
+        options: {plugins: {legend: { display: true } }, responsive: true}
+    });
+
+    // VOLUME MA
+    new Chart(document.getElementById('vmaChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [
+                { label: 'Volume', data: {{ volume_values|tojson }}, borderColor: '#E84118', fill:false, pointRadius:0 },
+                { label: 'VMA 20', data: {{ vma_values|tojson }}, borderColor: '#A8FF65', fill:false, pointRadius:0 }
+            ]
+        },
+        options: {plugins: {legend: { display: true } }, responsive: true}
+    });
+
+
+
 </script>
 {% endblock %}
 

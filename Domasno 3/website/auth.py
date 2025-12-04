@@ -5,6 +5,7 @@ import io
 from datetime import datetime, timedelta
 import yfinance as yf
 import pandas as pd
+import pandas_ta as ta
 
 # cuva url za da najdemo ....
 auth = Blueprint('auth', __name__)
@@ -23,39 +24,39 @@ def coinShow():
     return render_template("firstCoinWiew.html")
 
 
-@auth.route('/coins/<coin_name>')
-def show_coin(coin_name):
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    cursor.execute("""
-        SELECT date, open, high, low, close, volume
-        FROM crypto_prices
-        WHERE crypto = ?
-        ORDER BY date
-    """, (coin_name,))
-    data = cursor.fetchall()
-    conn.close()
-
-    labels = [row[0] for row in data]          # datum
-    open_values = [row[1] for row in data]
-    high_values = [row[2] for row in data]
-    low_values = [row[3] for row in data]
-    close_values = [row[4] for row in data]
-    volume_values = [row[5] for row in data]
-
-    coin_shortcut = coin_name.upper()
-
-    return render_template(
-        "firstCoinWiew.html",
-        coin_name=coin_name,
-        coin_shortcut=coin_shortcut,
-        labels=labels,
-        open_values=open_values,
-        high_values=high_values,
-        low_values=low_values,
-        close_values=close_values,
-        volume_values=volume_values
-    )
+# @auth.route('/coins/<coin_name>')
+# def show_coin(coin_name):
+#     conn = sqlite3.connect(DB_PATH)
+#     cursor = conn.cursor()
+#     cursor.execute("""
+#         SELECT date, open, high, low, close, volume
+#         FROM crypto_prices
+#         WHERE crypto = ?
+#         ORDER BY date
+#     """, (coin_name,))
+#     data = cursor.fetchall()
+#     conn.close()
+#
+#     labels = [row[0] for row in data]          # datum
+#     open_values = [row[1] for row in data]
+#     high_values = [row[2] for row in data]
+#     low_values = [row[3] for row in data]
+#     close_values = [row[4] for row in data]
+#     volume_values = [row[5] for row in data]
+#
+#     coin_shortcut = coin_name.upper()
+#
+#     return render_template(
+#         "firstCoinWiew.html",
+#         coin_name=coin_name,
+#         coin_shortcut=coin_shortcut,
+#         labels=labels,
+#         open_values=open_values,
+#         high_values=high_values,
+#         low_values=low_values,
+#         close_values=close_values,
+#         volume_values=volume_values
+#     )
 
 
 @auth.route('/coins/<coin_name>/download')
@@ -158,3 +159,124 @@ def update_coin_data(coin_name):
 
     conn.close()
     return redirect(url_for('auth.show_coin', coin_name=coin_name))
+
+# -----------------------------
+# FUNKCIJA ZA GRAFICI ANALIZA 2
+# -----------------------------
+@auth.route('/coins/<coin_name>')
+def show_coin(coin_name):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT date, open, high, low, close, volume
+        FROM crypto_prices
+        WHERE crypto = ?
+        ORDER BY date
+    """, (coin_name,))
+    rows = cursor.fetchall()
+    conn.close()
+
+    # ---- listi za prvi 5 grafici ----
+    labels = [row[0] for row in rows]
+    open_values = [row[1] for row in rows]
+    high_values = [row[2] for row in rows]
+    low_values = [row[3] for row in rows]
+    close_values = [row[4] for row in rows]
+    volume_values = [row[5] for row in rows]
+
+    df = pd.DataFrame(rows, columns=["date","open","high","low","close","volume"])
+    df["date"] = pd.to_datetime(df["date"])
+
+    # ===== 5 Oscilatori  =====
+    df["RSI"] = ta.rsi(df["close"], length=14)
+    macd = ta.macd(df["close"], fast=12, slow=26, signal=9)
+    df["MACD"] = macd["MACD_12_26_9"]
+    stoch = ta.stoch(df["high"], df["low"], df["close"])
+    df["STOCH_K"] = stoch["STOCHk_14_3_3"]
+    adx = ta.adx(df["high"], df["low"], df["close"])
+    df["ADX"] = adx["ADX_14"]
+    df["CCI"] = ta.cci(df["high"], df["low"], df["close"], length=20)
+
+    # ===== AVERAGES 5  =====
+    df["SMA_20"] = ta.sma(df["close"], length=20)
+    df["EMA_20"] = ta.ema(df["close"], length=20)
+    df["WMA_20"] = ta.wma(df["close"], length=20)
+
+
+    bb = ta.bbands(df["close"], length=20, std=2)
+
+
+    df["BB_LOWER"] = bb.iloc[:, 0]
+    # df["BB_MIDDLE"] = bb.iloc[:, 1]
+    df["BB_UPPER"] = bb.iloc[:, 2]
+
+    df["VMA_20"] = ta.sma(df["volume"], length=20)
+
+    # ===== BUY/SELL/HOLD сигнал =====
+
+    # def signal_row(row):
+    #     if row["RSI"] < 30 and row["MACD"] > 0:
+    #         return "BUY"
+    #     elif row["RSI"] > 70 and row["MACD"] < 0:
+    #         return "SELL"
+    #     else:
+    #         return "HOLD"
+
+    # def signal_row(row):
+    #     if row["RSI"] < 35:
+    #         return "BUY"
+    #     elif row["RSI"] > 65:
+    #         return "SELL"
+    #     else:
+    #         return "HOLD"
+
+    def signal_row(row):
+        if row["close"] > row["SMA_20"]:  # nad prosek = BUY
+            return "BUY"
+        elif row["close"] < row["SMA_20"]:  # pod prosek = SELL
+            return "SELL"
+        else:
+            return "HOLD"
+
+    df["signal"] = df.apply(signal_row, axis=1)
+
+    # ----- listi za novi indikatori -----
+    rsi_values = df["RSI"].tolist()
+    macd_values = df["MACD"].tolist()
+    stoch_values = df["STOCH_K"].tolist()
+    adx_values = df["ADX"].tolist()
+    cci_values = df["CCI"].tolist()
+
+    sma_values = df["SMA_20"].tolist()
+    ema_values = df["EMA_20"].tolist()
+    wma_values = df["WMA_20"].tolist()
+    bb_upper = df["BB_UPPER"].tolist()
+    bb_lower = df["BB_LOWER"].tolist()
+    vma_values = df["VMA_20"].tolist()
+    signal_values = df["signal"].tolist()
+
+    coin_shortcut = coin_name.upper()
+
+    return render_template(
+        "firstCoinWiew.html",
+        coin_name=coin_name,
+        coin_shortcut=coin_shortcut,
+        labels=labels,
+        open_values=open_values,
+        high_values=high_values,
+        low_values=low_values,
+        close_values=close_values,
+        volume_values=volume_values,
+        rsi_values=rsi_values,
+        macd_values=macd_values,
+        stoch_values=stoch_values,
+        adx_values=adx_values,
+        cci_values=cci_values,
+        sma_values=sma_values,
+        ema_values=ema_values,
+        wma_values=wma_values,
+        bb_upper=bb_upper,
+        bb_lower=bb_lower,
+        vma_values=vma_values,
+        signal_values=signal_values
+    )
