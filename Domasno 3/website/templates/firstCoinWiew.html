@@ -173,16 +173,36 @@
     <div class="btn-row-right">
         <a href="{{ url_for('auth.download_coin_data', coin_name=coin_name) }}"
            class="btn-green-style">
-            Download
+            Download All Data
         </a>
         <a href="{{ url_for('auth.update_coin_data', coin_name=coin_name) }}"
             class="btn-green-style">
-            Update
+            Update Data
         </a>
     </div>
+         <!-- chooser za datum-->
+        <div style="margin: 10px 0 20px 12px; color:#A8FF65;">
+          <form method="get" action="{{ url_for('auth.show_coin', coin_name=coin_name) }}" class="form-inline">
+            <label class="mr-2">Timeframe:</label>
+            <select name="mode" class="form-control mr-2">
+              <option value="all"   {% if mode == 'all' %}selected{% endif %}>All data</option>
+              <option value="date"  {% if mode == 'date' %}selected{% endif %}>Single day</option>
+              <option value="month" {% if mode == 'month' %}selected{% endif %}>Month</option>
+              <option value="year"  {% if mode == 'year' %}selected{% endif %}>Year</option>
+            </select>
 
+            <input type="number" name="year"  class="form-control mr-2" placeholder="Year"
+                   value="{{ year or '' }}" style="max-width:90px;">
+            <input type="number" name="month" class="form-control mr-2" placeholder="Month"
+                   value="{{ month or '' }}" style="max-width:75px;">
+            <input type="number" name="day"   class="form-control mr-2" placeholder="Day"
+                   value="{{ day or '' }}" style="max-width:75px;">
 
-        <div class="graphs-block">
+            <button type="submit" class="btn-green-style">Apply</button>
+          </form>
+        <small>Example: mode=month, year=2024, month=5, day=2 → 2 мај 2024.</small>
+</div>
+<div class="graphs-block">
 
     <div style="color:#A8FF65; margin-top:20px;">
         {% if signal_values[-1] == 'BUY' %}
