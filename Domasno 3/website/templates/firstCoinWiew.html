@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}COIN ANALYSIS{% endblock %}
 {% block content %}
+
 <style>
 .coin-graph-layout {
     display: flex;
@@ -30,6 +31,8 @@
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
+    position: relative;
+
 }
 .coin-header {
     display: flex;
@@ -107,12 +110,12 @@
 }
 .btn-row-right {
     display: flex;
-    justify-content: flex-end;
+    justify-content: center;
     gap: 8px; /* space between buttons */
-    margin-top: 5px;
+    margin-top: -2px;
     margin-bottom: 8px;
     width: 100%;
-    margin-left:-50px;
+    margin-left: -40px;
 }
 
 
@@ -158,9 +161,33 @@
 @keyframes blink {
     50% { opacity: 0; }
 }
-
+/*ZA LSTM ##################################*/
+.lstm-prediction-card {
+    background-color: black;
+    color: #ffffff;
+    border-radius: 12px;
+    padding: 15px 20px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    width: 230px;
+    max-height: 325px;
+    position: absolute;
+    right: -55px;
+    top: 20px;
+}
+.lstm-prediction-card h3 {
+    margin-bottom: 10px;
+    color: #00ff99;
+}
+.lstm-prediction-card p {
+    font-size: 1.1rem;
+    margin: 4px 0;
+}
+.lstm-prediction-card strong {
+    color: #ffdd57;
+}
 
 </style>
+
 <div class="coin-graph-layout">
     <div class="coin-image-panel">
         <img src="{{ url_for('static', filename='CoinsFalling.png' ) }}" alt="{{ coin_name }} image">
@@ -179,7 +206,49 @@
             class="btn-green-style">
             Update Data
         </a>
+        {% if mode == 'all' %}
+            <a href="{{ url_for('auth.show_coin', coin_name=coin_name, mode=mode, year=year, month=month, day=day, predict=1) }}"
+           class="btn-green-style">
+            Show LSTM Prediction
+            </a>
+        {% else %}
+            <!--  ovoj iskaca kd ke se izbere mesec dn ili godina i kd ke se stisne apply -->
+            <a href="{{ url_for('auth.show_coin', coin_name=coin_name, mode=mode, year=year, month=month, day=day, predict=1) }}"
+               class="btn-green-style">
+                Show LSTM Prediction
+            </a>
+        {% endif %}
     </div>
+        <!-- LSTM НА КОПЧЕ -->
+        {% if predict %}
+            {% if lstm_allowed %}
+                <div class="lstm-prediction-card">
+                    <h3>LSTM Prediction</h3>
+                    <p>Next date: <strong>{{ lstm_next_date or 'N/A' }}</strong></p>
+                    <p>Predicted: <strong>${{ "%.2f"|format(next_price) if next_price else 'N/A' }}</strong></p>
+                    <p>RMSE: <strong style="color: #ff6b6b;">{{ "%.2f"|format(lstm_rmse) if lstm_rmse else 'N/A' }}</strong></p>
+                    <p>MAPE: <strong style="color: #ffdd59;">{{ "%.2f"|format(lstm_mape*100) if lstm_mape else 'N/A' }}%</strong></p>
+                    <p>R²: <strong style="color: #00ff99;">{{ "%.3f"|format(lstm_r2) if lstm_r2 else 'N/A' }}</strong></p>
+                    <br>
+                    <a href="{{ url_for('auth.show_coin', coin_name=coin_name, mode=mode, year=year, month=month, day=day) }}"
+                       class="btn-green-style">
+                        Hide
+                    </a>
+                </div>
+            {% else %}
+                <div class="lstm-prediction-card">
+                    <h3>LSTM Warning</h3> <p>For LSTM prediction, <strong>All data</strong> must be selected in the Timeframe.</p>
+                    <p>Select “All data” and click <strong>Apply</strong>, then click “Show LSTM Prediction”.</p>
+                    <br>
+                    <a href="{{ url_for('auth.show_coin', coin_name=coin_name, mode='all') }}" class="btn-green-style">
+                        Switch to All data
+                    </a>
+                </div>
+            {% endif %}
+        {% endif %}
+
+
+
          <!-- chooser za datum-->
         <div style="margin: 10px 0 20px 12px; color:#A8FF65;">
           <form method="get" action="{{ url_for('auth.show_coin', coin_name=coin_name) }}" class="form-inline">
@@ -285,10 +354,19 @@
 
         </div>
     </div>
+
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
+    {% if predict %}
+    document.addEventListener('DOMContentLoaded', function() {
+        const lstmCard = document.querySelector('.lstm-prediction-card');
+        if (lstmCard) {
+            lstmCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    });
+    {% endif %}
     // OPEN chart
     new Chart(document.getElementById('openChart').getContext('2d'), {
         type: 'line',

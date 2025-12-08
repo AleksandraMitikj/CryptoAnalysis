@@ -6,10 +6,23 @@ from datetime import datetime, timedelta
 import yfinance as yf
 import pandas as pd
 import pandas_ta as ta
+import os
+
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import LSTM, Dense, Dropout
+import numpy as np
+from sklearn.preprocessing import MinMaxScaler
+from sklearn.metrics import mean_squared_error, mean_absolute_percentage_error, r2_score
+
 
 # cuva url za da najdemo ....
 auth = Blueprint('auth', __name__)
 DB_PATH = "kod_Kripto_final.db"
+
+#dodadeno za ltsm
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))  # .../Domasno 3/website
+PROJECT_DIR = os.path.dirname(BASE_DIR)                # .../Domasno 3
+
 
 @auth.route('/coins')
 def coins():
@@ -380,6 +393,8 @@ def update_coin_data(coin_name):
 
 @auth.route('/coins/<coin_name>')
 def show_coin(coin_name):
+    predict = request.args.get('predict') == '1'
+
     # modul : all, date, month, year
     mode = request.args.get("mode", "all")
     year = request.args.get("year", type=int)
@@ -548,6 +563,73 @@ def show_coin(coin_name):
 
     coin_shortcut = coin_name.upper()
 
+# ==== LSTM training + evaluation + prediction (on-the-fly, 5 features) ====
+    next_price = lstm_next_date = lstm_rmse = lstm_mape = lstm_r2 = None
+
+    lstm_allowed = (mode == "all")
+    if predict and lstm_allowed:
+        try:
+            if len(df) >= 40:
+                lookback = 30
+                feature_cols = ["open", "high", "low", "close", "volume"]
+                data_vals = df[feature_cols].values.astype(float)
+
+                scaler = MinMaxScaler(feature_range=(0, 1))
+                data_scaled = scaler.fit_transform(data_vals)
+                close_scaled = data_scaled[:, 3].reshape(-1, 1)
+
+                X, y = [], []
+                for i in range(len(data_scaled) - lookback):
+                    X.append(data_scaled[i:i + lookback, :])
+                    y.append(close_scaled[i + lookback])
+                X = np.array(X)
+                y = np.array(y)
+
+                if len(X) > 10:
+                    train_size = int(len(X) * 0.7)
+                    X_train, X_val = X[:train_size], X[train_size:]
+                    y_train, y_val = y[:train_size], y[train_size:]
+
+                    model = Sequential()
+                    model.add(LSTM(64, return_sequences=True, input_shape=(lookback, 5)))
+                    model.add(Dropout(0.2))
+                    model.add(LSTM(32))
+                    model.add(Dropout(0.2))
+                    model.add(Dense(1))
+                    model.compile(loss="mse", optimizer="adam")
+                    model.fit(X_train, y_train, epochs=10, batch_size=32, verbose=0)
+
+                    # svi metrike
+                    if len(X_val) > 0:
+                        y_val_pred = model.predict(X_val, verbose=0)
+                        tmp_true = np.zeros((len(y_val), 5))
+                        tmp_pred = np.zeros((len(y_val_pred), 5))
+                        tmp_true[:, 3] = y_val[:, 0]
+                        tmp_pred[:, 3] = y_val_pred[:, 0]
+
+                        y_val_inv = scaler.inverse_transform(tmp_true)[:, 3].reshape(-1, 1)
+                        y_val_pred_inv = scaler.inverse_transform(tmp_pred)[:, 3].reshape(-1, 1)
+
+                        mse = mean_squared_error(y_val_inv, y_val_pred_inv)
+                        lstm_rmse = float(np.sqrt(mse))
+                        lstm_mape = float(mean_absolute_percentage_error(y_val_inv, y_val_pred_inv))
+                        lstm_r2 = float(r2_score(y_val_inv, y_val_pred_inv))
+
+                    # Predviduvanje
+                    last_seq = data_scaled[-lookback:, :]
+                    X_last = last_seq.reshape(1, lookback, 5)
+                    pred_scaled = model.predict(X_last, verbose=0)[0, 0]
+                    tmp_next = np.zeros((1, 5))
+                    tmp_next[0, 3] = pred_scaled
+                    next_price = float(scaler.inverse_transform(tmp_next)[0, 3])
+
+                    last_date_obj = datetime.strptime(labels[-1], "%Y-%m-%d")
+                    lstm_next_date = (last_date_obj + timedelta(days=1)).strftime("%Y-%m-%d")
+        except Exception as e:
+            print(f"LSTM error for {coin_name}: {e}")
+
+########################################################
+
     return render_template(
         "firstCoinWiew.html",
         coin_name=coin_name,
@@ -573,7 +655,16 @@ def show_coin(coin_name):
         mode=mode,
         year=year,
         month=month,
-        day=day
+        day=day,
+
+        ## ZA LTSM
+        next_price=next_price,
+        lstm_next_date=lstm_next_date,
+        lstm_rmse=lstm_rmse,
+        lstm_mape=lstm_mape,
+        lstm_r2=lstm_r2,
+        predict=predict,
+        lstm_allowed = lstm_allowed
     )
 
 
