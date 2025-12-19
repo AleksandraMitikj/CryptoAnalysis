@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link
+            rel="stylesheet"
+            href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css"
+            crossorigin="anonymous"
+        />
+        <link
+            rel="stylesheet"
+            href="https://stackpath.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css"
+            crossorigin="anonymous"
+        />
+
+        <title>{% block title %} HOME {% endblock %}</title>
+        <style>
+        .header-contact-btn {
+            background-color: #083c27;
+            color: #A8FF65;
+            border: none;
+            border-right: 4px solid #A8FF65;
+            border-radius: 0 12px 12px 0;
+            font-size: 1.18em;
+            font-weight: 600;
+            padding: 10px 38px 10px 34px;
+            margin-right: 8px;
+            box-shadow: none;
+            outline: none;
+            text-align: center;
+            transition: background 0.2s, box-shadow 0.2s;
+            display: inline-block;
+        }
+        .header-contact-btn:hover, .header-contact-btn:focus {
+            background-color: #124d36;
+            color: #A8FF65;
+            text-decoration: none;
+
+        }
+            body {
+        background-color: #065C3A;
+        color: #222;
+        margin: 0;
+        min-height: 100vh;
+    }
+    .main-section {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 90vh;
+        width: 100%;
+        margin-top: -35px;
+    }
+
+    .left-img {
+        flex: 0 0 50%;
+        display: flex;
+        justify-content: flex-start;
+        align-items: center;
+        height: 100%;
+        overflow: visible;
+        margin-left: 0;
+        padding-left: 0;
+    }
+
+    .left-img img {
+        width: 130%;
+        height: auto;
+        max-width: none;
+        transform: translateX(-10%);
+    }
+
+    .right-content {
+        flex: 0 0 60%;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        padding-left: 40px;
+    }
+    .main-title {
+        font-size: 5em;
+        font-weight: 800;
+        margin-bottom: 0.5em;
+        color: #101c12;
+        letter-spacing: -2px;
+        margin-left: 19px;
+    }
+    .main-desc {
+        max-width: 640px;
+        color: #76AC88;
+        font-size: 1.1em;
+        margin-bottom: 1.8em;
+    }
+    .currency-dropdown {
+        margin-top: 20px;
+        margin-bottom: 10px;
+        margin-left: 120px;
+    }
+    .dropdown-toggle {
+         background-color: #A8FF65;
+        color: #101c12;
+        font-weight: 700;
+        border-radius: 30px;
+        border: none;
+        padding: 12px 60px;
+        font-size: 1.2em;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+    }
+    .dropdown-toggle.currency-btn:hover,
+    .dropdown-toggle.currency-btn:focus {
+        background-color: #9be85d;
+        color: #101c12;
+        box-shadow: 0 6px 14px rgba(0,0,0,0.30);
+        outline: none;
+    }
+
+    .dropdown-menu {
+        min-width: 220px;
+        max-height: 60vh;
+        overflow-y: auto;
+    }
+    .dropdown-item {
+        font-size: 1em;
+        padding: 8px 20px;
+    }
+    .dropdown-item:hover {
+        background-color: #A8FF65;
+        color: #1c2c0f;
+    }
+    .dropdown-desc {
+        color: #A8FF65;
+        font-size: 1em;
+        margin-top: 12px;
+        margin-left: 155px;
+    }
+    .currency-dropdown .dropdown-menu-center {
+        left: 50%;
+        transform: translateX(-50%);
+    }
+
+        </style>
+    </head>
+    <body>
+    <!-- Header/Navbar with custom color and logo -->
+    <nav class="navbar navbar-expand-lg" style="background-color: #005033; padding-top: 0px; padding-bottom: 0px;">
+        <div class="container-fluid p-0">
+            <a class="navbar-brand p-0 m-0" href="/" style="line-height:1;">
+                <img src="{{ url_for('static', filename='CoinAnalysisLogo2.png') }}" alt="Logo" style="height: auto; width: auto; display: block; padding: 10px">
+            </a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse justify-content-end" id="navbarSupportedContent">
+                <ul class="navbar-nav">
+                    <li class="nav-item">
+                        <a class="header-contact-btn" href="/contact">contact us</a>
+                    </li>
+<!--                     <li>-->
+<!--                        <a href="/coinShow">SHOW THE COIN</a>-->
+<!--                    </li>-->
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% block content %}{% endblock %}
+    </div>
+
+    <script
+        src="https://code.jquery.com/jquery-3.2.1.slim.min.js"
+        crossorigin="anonymous"
+    ></script>
+    <script
+        src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js"
+        crossorigin="anonymous"
+    ></script>
+    <script
+        src="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js"
+        crossorigin="anonymous"
+    ></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!--    CDN ZA GRAFIK-->
+    </body>
+</html>

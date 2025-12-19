@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<div class="main-section">
+    <div class="left-img">
+        <img src="{{ url_for('static', filename='chatPARI2.png') }}" alt="Crypto Icon">
+    </div>
+<div class="right-content">
+        <div class="main-title">CryptoAnalysis</div>
+        <div class="main-desc">
+            CryptoAnalysis is a platform designed to help users make smarter decisions in the fast-moving world of cryptocurrencies by turning complex market data into clear, actionable insights. It provides interactive charts displaying Open, High, Low, Close, and Volume metrics, sourced from up to the last 10 years of data and continuously updated to reflect the latest market conditions.
+        </div>
+
+        <div class="currency-dropdown dropdown">
+            <button class="btn currency-btn dropdown-toggle" type="button"
+                    id="dropdownCurrencyButton"
+                    data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                choose or search currency
+            </button>
+
+            <div class="dropdown-menu dropdown-menu-center" aria-labelledby="dropdownCurrencyButton" id="currencyDropdownMenu">
+
+                <div class="px-3 py-2">
+                    <input type="text" id="currencySearch" class="form-control"
+                           placeholder="Search currency...">
+                </div>
+                <div class="dropdown-divider"></div>
+
+                {% for coin in coin_list %}
+                    <a class="dropdown-item" href="/coins/{{ coin }}">{{ coin }}</a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="dropdown-desc">
+            Select a currency to see analysis and charts.
+        </div>
+    </div>
+</div>
+
+<!-- JS za filtriranje na listu spored input u search.. -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const searchInput = document.getElementById('currencySearch');
+    const items = document.querySelectorAll('#currencyDropdownMenu .dropdown-item');
+
+    searchInput.addEventListener('keyup', function () {
+        const filter = this.value.toLowerCase();
+        items.forEach(item => {
+            const text = item.textContent.toLowerCase();
+            item.style.display = text.includes(filter) ? '' : 'none';
+        });
+    });
+});
+</script>
+{% endblock %}
+

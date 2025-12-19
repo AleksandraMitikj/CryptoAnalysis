@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Contact{% endblock %}
+{% block content %}
+
+
+<style>
+.contact-section-main {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 40px;
+    background: transparent;
+    padding: 0;
+    min-height: auto;
+    z-index: 1;
+}
+.contact-card {
+    padding-top:24px;
+    background: #39A97D;
+    /*border-radius: 24px 24px 60px 60px;*/
+    padding: 36px 32px 48px 32px;
+    width: 420px;
+    min-width: 320px;
+    margin-right: 28px;
+    color: #101c12;
+    font-size: 1.22em;
+    /*box-shadow: 0 4px 32px rgba(0,0,0,0.07);*/
+}
+.contact-card h2 {
+    font-size: 2em;
+    font-weight: 700;
+    margin-bottom: 28px;
+    color: #101c12;
+    letter-spacing: -1px;
+}
+.contact-info-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 17px;
+    font-size: 1.1em;
+}
+.contact-info-row i {
+    font-size: 1.2em;
+    margin-right: 14px;
+    color: #101c12;
+}
+.contact-info-row strong {
+    font-weight: 700;
+    margin-right: 8px;
+    color: #101c12;
+}
+.contact-form-card {
+    background: #082D22;
+    border-radius: 18px 18px 16px 16px;
+    padding: 34px 26px 30px 26px;
+    min-width: 340px;
+    width: 420px;
+    box-shadow: 0 4px 32px rgba(0,0,0,0.12);
+    color: #FFF;
+    position: relative;
+    z-index: 2;
+}
+.contact-form-card h3 {
+    font-size: 1.35em;
+    font-weight: 500;
+    margin-bottom: 24px;
+    color: #fff;
+}
+.form-field {
+    margin-bottom: 15px;
+}
+.form-field label {
+    font-size: 1em;
+    font-weight: 600;
+    color: #c0ffd1;
+    margin-bottom: 7px;
+    display: block;
+}
+.form-field input,
+.form-field textarea {
+    width: 100%;
+    border-radius: 6px;
+    border: none;
+    background: #123c2c;
+    color: #FFF;
+    font-size: 1em;
+    padding: 8px 12px;
+    margin-bottom: 3px;
+    outline: none;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.07);
+}
+.form-field textarea {
+    resize: vertical;
+    min-height: 38px;
+    max-height: 82px;
+}
+.contact-submit-btn {
+    background: #A8FF65;
+    color: #082D22;
+    font-weight: 700;
+    border: none;
+    border-radius: 12px 12px 16px 16px;
+    padding: 8px 0px;
+    width: 98%;
+    margin: 18px auto 10px auto;
+    display: block;
+    font-size: 1.12em;
+    box-shadow: 0 2px 5px rgba(120,240,125,0.13);
+    transition: background 0.2s;
+}
+.contact-submit-btn:hover, .contact-submit-btn:focus {
+    background: #67c71d;
+    color: #fff;
+}
+.form-bottom-note {
+    color: #c0ffd1;
+    font-size: 0.82em;
+    text-align: center;
+    margin-top: 8px;
+    opacity: 0.72;
+}
+
+.contact-bg-shape {
+    position: relative;
+    width: 80vw;
+    max-width: 1100px;
+    margin: 80px auto 0 auto;
+    padding: 80px 80px 20px 80px;
+    background: #39A97D;
+    border-radius: 32px;
+    overflow: hidden;
+}
+
+.contact-bg-shape::after {
+    content: "";
+    position: absolute;
+    left: -20%;
+    right: -20%;
+    bottom: -50%;
+    height: 80%;
+    background: #065C3A;
+    border-radius: 70% 30% 0 0;
+    z-index: 0;
+
+}
+
+@media (max-width: 900px) {
+    .contact-section-main { flex-direction: column; align-items: center;}
+    .contact-card, .contact-form-card { margin-right:0; margin-bottom:32px; }
+}
+</style>
+<div class="contact-bg-shape">
+    <div class="contact-section-main">
+        <!-- Info Block -->
+        <div class="contact-card">
+            <h2>INFORMATION</h2>
+            <div class="contact-info-row"><i class="fa fa-globe"></i> <strong>North Macedonia</strong></div>
+            <div class="contact-info-row"><i class="fa fa-map-marker"></i>ul. Rudzer Boshkovikj 16, PO 393, 1000<br>Skopje, Republic of North Macedonia</div>
+            <div class="contact-info-row"><i class="fa fa-envelope"></i>cryptoanalysis@yahoo.ukim.mk</div>
+            <div class="contact-info-row"><i class="fa fa-phone"></i>+389 72-897-465 / 70-108-753</div>
+        </div>
+        <!-- Contact Form Block -->
+        <div class="contact-form-card">
+            <h3>Contact Us</h3>
+            <form>
+                <div class="form-field">
+                    <label for="firstname">First name</label>
+                    <input type="text" id="firstname" name="firstname" required>
+                </div>
+                <div class="form-field">
+                    <label for="lastname">Last name</label>
+                    <input type="text" id="lastname" name="lastname" required>
+                </div>
+                <div class="form-field">
+                    <label for="email">Email address</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+                <div class="form-field">
+                    <label for="phone">Phone number</label>
+                    <input type="text" id="phone" name="phone">
+                </div>
+                <div class="form-field">
+                    <label for="message">Leave a message</label>
+                    <textarea id="message" name="message" rows="2" required></textarea>
+                </div>
+                <button class="contact-submit-btn" type="submit">Submit</button>
+                <div class="form-bottom-note">
+                    Your name will be shared. Never submit passwords.
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

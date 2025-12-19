@@ -1,0 +1,585 @@
+{% extends "base.html" %}
+{% block title %}COIN ANALYSIS{% endblock %}
+{% block content %}
+
+<style>
+.coin-graph-layout {
+    display: flex;
+    min-height: 92vh;
+    background: #093b2b;
+}
+.coin-image-panel {
+    width: 120px;
+    background: #195F47;
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+}
+.coin-image-panel img {
+    width: 100px;
+    height: 100vh;
+    object-fit: cover;
+    border-radius: 32px;
+    margin: 0 auto;
+}
+.coin-main-area {
+    flex: 1;
+    padding: 40px 24px 15px 56px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    position: relative;
+
+}
+.coin-header {
+    display: flex;
+    align-items: baseline;
+    margin-bottom: 38px;
+    gap: 18px;
+    margin-left: 10px;
+}
+.coin-name {
+    color: #fff;
+    font-size: 2.8em;
+    font-weight: 800;
+    letter-spacing: -2px;
+}
+.coin-shortcut {
+    font-size: 1.25em;
+    color: #A8FF65;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+.graphs-block {
+    display: flex;
+    flex-direction: column;
+    gap: 34px;
+    margin-left: 12px;
+
+}
+.graph-placeholder {
+    background: #141e1b;
+    border-radius: 16px;
+    min-height: 210px;
+    box-shadow: 0 2px 14px rgba(22, 42, 30, 0.14);
+    padding: 16px 20px 12px 24px;
+    position: relative;
+    width: 95%;
+    padding-top: 55px;
+}
+.graph-title {
+    position: absolute;
+    top: 10px;
+    left: 32px;
+    color: #A8FF65;
+    font-weight: 700;
+    font-size: 1.1em;
+    letter-spacing: 1px;
+    z-index: 99;
+    margin-left: 370px;
+
+}
+@media (max-width:900px) {
+    .coin-graph-layout { flex-direction: column; }
+    .coin-image-panel { width: 100vw; height: 110px; min-width: auto; }
+    .coin-image-panel img { width: 100vw; height: 110px; object-fit: contain; }
+    .coin-main-area { padding: 28px 12px 0 16px; }
+}
+
+    .btn-green-style {
+    background-color: #A8FF65;
+    color: #1c2c0f;
+    font-weight: 600;
+    border-radius: 20px;
+    border: none;
+    padding: 7px 30px;
+    font-size: 1.1em;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.10);
+    text-align: center;
+    display: inline-block;
+    cursor: pointer;
+    text-decoration: none;
+}
+.btn-green-style:hover, .btn-green-style:focus {
+    background-color: #98e03a; /* slightly darker green on hover if desired */
+    color: #1c2c0f;
+    text-decoration: none;
+}
+.btn-row-right {
+    display: flex;
+    justify-content: center;
+    gap: 8px; /* space between buttons */
+    margin-top: -2px;
+    margin-bottom: 8px;
+    width: 100%;
+    margin-left: -40px;
+}
+
+
+.signal-button {
+    display: inline-block;
+    min-width: 120px;
+    text-align: center;
+    font-weight: bold;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 12px 25px;
+    border-radius: 25px;
+    border: 3px solid transparent;
+    animation: blink 1s step-end infinite;
+    user-select: none;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.signal-buy {
+    color: #00FF00 !important;
+    border: 2px solid #00CC00 !important;
+    animation: blink 1s step-end infinite;
+    padding: 5px 10px;
+    display: inline-block;
+}
+
+.signal-hold {
+    color: #FFFF00 !important;
+    border: 2px solid #CCCC00 !important;
+    animation: blink 1s step-end infinite;
+    padding: 5px 10px;
+    display: inline-block;
+}
+
+.signal-sell {
+    color: #FF0000 !important;
+    border: 2px solid #CC0000 !important;
+    animation: blink 1s step-end infinite;
+    padding: 5px 10px;
+    display: inline-block;
+}
+
+@keyframes blink {
+    50% { opacity: 0; }
+}
+/*ZA LSTM ##################################*/
+.lstm-prediction-card {
+    background-color: black;
+    color: #ffffff;
+    border-radius: 12px;
+    padding: 15px 20px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    width: 230px;
+    max-height: 325px;
+    position: absolute;
+    right: -55px;
+    top: 20px;
+}
+.lstm-prediction-card h3 {
+    margin-bottom: 10px;
+    color: #00ff99;
+}
+.lstm-prediction-card p {
+    font-size: 1.1rem;
+    margin: 4px 0;
+}
+.lstm-prediction-card strong {
+    color: #ffdd57;
+}
+
+</style>
+
+<div class="coin-graph-layout">
+    <div class="coin-image-panel">
+        <img src="{{ url_for('static', filename='CoinsFalling.png' ) }}" alt="{{ coin_name }} image">
+    </div>
+    <div class="coin-main-area">
+        <div class="coin-header">
+            <span class="coin-name">{{ coin_name }}</span>
+            <span class="coin-shortcut">{{ coin_shortcut }}</span>
+        </div>
+    <div class="btn-row-right">
+        <a href="{{ url_for('auth.download_coin_data', coin_name=coin_name) }}"
+           class="btn-green-style">
+            Download All Data
+        </a>
+        <a href="{{ url_for('auth.update_coin_data', coin_name=coin_name) }}"
+            class="btn-green-style">
+            Update Data
+        </a>
+        {% if mode == 'all' %}
+            <a href="{{ url_for('auth.show_coin', coin_name=coin_name, mode=mode, year=year, month=month, day=day, predict=1) }}"
+           class="btn-green-style">
+            Show LSTM Prediction
+            </a>
+        {% else %}
+            <!--  ovoj iskaca kd ke se izbere mesec dn ili godina i kd ke se stisne apply -->
+            <a href="{{ url_for('auth.show_coin', coin_name=coin_name, mode=mode, year=year, month=month, day=day, predict=1) }}"
+               class="btn-green-style">
+                Show LSTM Prediction
+            </a>
+        {% endif %}
+    </div>
+        <!-- LSTM НА КОПЧЕ -->
+        {% if predict %}
+            {% if lstm_allowed %}
+                <div class="lstm-prediction-card">
+                    <h3>LSTM Prediction</h3>
+                    <p>Next date: <strong>{{ lstm_next_date or 'N/A' }}</strong></p>
+                    <p>Predicted: <strong>${{ "%.2f"|format(next_price) if next_price else 'N/A' }}</strong></p>
+                    <p>RMSE: <strong style="color: #ff6b6b;">{{ "%.2f"|format(lstm_rmse) if lstm_rmse else 'N/A' }}</strong></p>
+                    <p>MAPE: <strong style="color: #ffdd59;">{{ "%.2f"|format(lstm_mape*100) if lstm_mape else 'N/A' }}%</strong></p>
+                    <p>R²: <strong style="color: #00ff99;">{{ "%.3f"|format(lstm_r2) if lstm_r2 else 'N/A' }}</strong></p>
+                    <br>
+                    <a href="{{ url_for('auth.show_coin', coin_name=coin_name, mode=mode, year=year, month=month, day=day) }}"
+                       class="btn-green-style">
+                        Hide
+                    </a>
+                </div>
+            {% else %}
+                <div class="lstm-prediction-card">
+                    <h3>LSTM Warning</h3> <p>For LSTM prediction, <strong>All data</strong> must be selected in the Timeframe.</p>
+                    <p>Select “All data” and click <strong>Apply</strong>, then click “Show LSTM Prediction”.</p>
+                    <br>
+                    <a href="{{ url_for('auth.show_coin', coin_name=coin_name, mode='all') }}" class="btn-green-style">
+                        Switch to All data
+                    </a>
+                </div>
+            {% endif %}
+        {% endif %}
+
+
+
+         <!-- chooser za datum-->
+        <div style="margin: 10px 0 20px 12px; color:#A8FF65;">
+          <form method="get" action="{{ url_for('auth.show_coin', coin_name=coin_name) }}" class="form-inline">
+            <label class="mr-2">Timeframe:</label>
+            <select name="mode" class="form-control mr-2">
+              <option value="all"   {% if mode == 'all' %}selected{% endif %}>All data</option>
+              <option value="date"  {% if mode == 'date' %}selected{% endif %}>Single day</option>
+              <option value="month" {% if mode == 'month' %}selected{% endif %}>Month</option>
+              <option value="year"  {% if mode == 'year' %}selected{% endif %}>Year</option>
+            </select>
+
+            <input type="number" name="year"  class="form-control mr-2" placeholder="Year"
+                   value="{{ year or '' }}" style="max-width:90px;">
+            <input type="number" name="month" class="form-control mr-2" placeholder="Month"
+                   value="{{ month or '' }}" style="max-width:75px;">
+            <input type="number" name="day"   class="form-control mr-2" placeholder="Day"
+                   value="{{ day or '' }}" style="max-width:75px;">
+
+            <button type="submit" class="btn-green-style">Apply</button>
+          </form>
+        <small>Example: mode=month, year=2024, month=5, day=2 → 2 мај 2024.</small>
+</div>
+<div class="graphs-block">
+
+    <div style="color:#A8FF65; margin-top:20px;">
+        {% if signal_values[-1] == 'BUY' %}
+            <span class="signal-buy">Last signal: BUY</span>
+        {% elif signal_values[-1] == 'HOLD' %}
+            <span class="signal-hold">Last signal: HOLD</span>
+        {% elif signal_values[-1] == 'SELL' %}
+            <span class="signal-sell">Last signal: SELL</span>
+        {% else %}
+            Last signal: {{ signal_values[-1] }}
+        {% endif %}
+    </div>
+
+            <!-- OPEN -->
+            <div class="graph-placeholder">
+                <span class="graph-title">OPEN</span>
+                <canvas id="openChart"></canvas>
+            </div>
+            <!-- HIGH -->
+            <div class="graph-placeholder">
+                <span class="graph-title">HIGH</span>
+                <canvas id="highChart"></canvas>
+            </div>
+            <!-- LOW -->
+            <div class="graph-placeholder">
+                <span class="graph-title">LOW</span>
+                <canvas id="lowChart"></canvas>
+            </div>
+            <!-- CLOSE -->
+            <div class="graph-placeholder">
+                <span class="graph-title">CLOSE</span>
+                <canvas id="closeChart"></canvas>
+            </div>
+            <!-- VOLUME -->
+            <div class="graph-placeholder">
+                <span class="graph-title">VOLUME</span>
+                <canvas id="volumeChart"></canvas>
+            </div>
+            <!-- RSI  NOVIIIIIIII -->
+            <div class="graph-placeholder">
+                <span class="graph-title">RSI</span>
+                <canvas id="rsiChart"></canvas>
+            </div>
+
+            <!-- MACD -->
+            <div class="graph-placeholder">
+                <span class="graph-title">MACD</span>
+                <canvas id="macdChart"></canvas>
+            </div>
+
+            <!-- STOCHASTIC -->
+            <div class="graph-placeholder">
+                <span class="graph-title">STOCHASTIC</span>
+                <canvas id="stochChart"></canvas>
+            </div>
+
+            <!-- ADX -->
+            <div class="graph-placeholder">
+                <span class="graph-title">ADX</span>
+                <canvas id="adxChart"></canvas>
+            </div>
+
+            <!-- CCI -->
+            <div class="graph-placeholder">
+                <span class="graph-title">CCI</span>
+                <canvas id="cciChart"></canvas>
+            </div>
+
+            <!-- SMA + EMA + WMA + BB -->
+            <div class="graph-placeholder">
+                <span class="graph-title">MOVING AVERAGES</span>
+                <canvas id="maChart"></canvas>
+            </div>
+
+            <!-- VOLUME MA -->
+            <div class="graph-placeholder">
+                <span class="graph-title">VOLUME MA</span>
+                <canvas id="vmaChart"></canvas>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    {% if predict %}
+    document.addEventListener('DOMContentLoaded', function() {
+        const lstmCard = document.querySelector('.lstm-prediction-card');
+        if (lstmCard) {
+            lstmCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    });
+    {% endif %}
+    // OPEN chart
+    new Chart(document.getElementById('openChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [{
+                label: 'OPEN',
+                data: {{ open_values|tojson }},
+                borderColor: '#A8FF65',
+                backgroundColor: 'rgba(168,255,101,0.10)',
+                fill: false,
+                tension: 0.1,
+                borderWidth: 1,
+                pointRadius: 0,
+                pointHoverRadius: 4
+                        }]
+        },
+        options: {plugins: {legend: { display: false } }, responsive: true}
+    });
+    // HIGH chart
+    new Chart(document.getElementById('highChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [{
+                label: 'HIGH',
+                data: {{ high_values|tojson }},
+                borderColor: '#ffbe76',
+                backgroundColor: 'rgba(255,190,118,0.13)',
+                fill: false,
+                tension: 0.1,
+                borderWidth: 1,
+                pointRadius: 0,
+                pointHoverRadius: 4
+            }]
+        },
+        options: {plugins: {legend: { display: false } }, responsive: true}
+    });
+    // LOW chart
+    new Chart(document.getElementById('lowChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [{
+                label: 'LOW',
+                data: {{ low_values|tojson }},
+                borderColor: '#48dbfb',
+                backgroundColor: 'rgba(72,219,251,0.09)',
+                                fill: false,
+                tension: 0.1,
+                borderWidth: 1,
+                pointRadius: 0,
+                pointHoverRadius: 4
+            }]
+        },
+        options: {plugins: {legend: { display: false } }, responsive: true}
+    });
+    // CLOSE chart
+    new Chart(document.getElementById('closeChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [{
+                label: 'CLOSE',
+                data: {{ close_values|tojson }},
+                borderColor: '#EA738D',
+                backgroundColor: 'rgba(234,115,141,0.10)',
+                fill: false,
+                tension: 0.1,
+                borderWidth: 1,
+                pointRadius: 0,
+                pointHoverRadius: 4
+            }]
+        },
+        options: {plugins: {legend: { display: false } }, responsive: true}
+    });
+    // VOLUME chart
+    new Chart(document.getElementById('volumeChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [{
+                label: 'VOLUME',
+                data: {{ volume_values|tojson }},
+                borderColor: '#E84118',
+                backgroundColor: 'rgba(232,65,24,0.13)',
+                fill: false,
+                tension: 0.1,
+                borderWidth: 1,
+                pointRadius: 0,
+                pointHoverRadius: 4
+            }]
+        },
+        options: {plugins: {legend: { display: false } }, responsive: true}
+    });
+        // RSI
+    new Chart(document.getElementById('rsiChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [{
+                data: {{ rsi_values|tojson }},
+                borderColor: '#ffffff',
+                backgroundColor: 'rgba(255,255,255,0.05)',
+                fill: false,
+                tension: 0.1,
+                pointRadius: 0
+            }]
+        },
+        options: {plugins: {legend: { display: false } }, responsive: true}
+    });
+
+    // MACD
+    new Chart(document.getElementById('macdChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [{
+                data: {{ macd_values|tojson }},
+                borderColor: '#ffdd59',
+                backgroundColor: 'rgba(255,221,89,0.10)',
+                fill: false,
+                tension: 0.1,
+                pointRadius: 0
+            }]
+        },
+        options: {plugins: {legend: { display: false } }, responsive: true}
+    });
+
+    // ST OCH, ADX, CCI – исто со stoch_values, adx_values, cci_values
+    // MA (SMA, EMA, WMA, BB):
+    // STOCHASTIC
+    new Chart(document.getElementById('stochChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [{
+                data: {{ stoch_values|tojson }},
+                borderColor: '#48dbfb',
+                backgroundColor: 'rgba(72,219,251,0.10)',
+                fill: false,
+                tension: 0.1,
+                pointRadius: 0
+            }]
+        },
+        options: {plugins: {legend: { display: false } }, responsive: true}
+    });
+
+    // ADX
+    new Chart(document.getElementById('adxChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [{
+                data: {{ adx_values|tojson }},
+                borderColor: '#ff6b6b',
+                backgroundColor: 'rgba(255,107,107,0.10)',
+                fill: false,
+                tension: 0.1,
+                pointRadius: 0
+            }]
+        },
+        options: {plugins: {legend: { display: false } }, responsive: true}
+    });
+
+    // CCI
+    new Chart(document.getElementById('cciChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [{
+                data: {{ cci_values|tojson }},
+                borderColor: '#A8FF65',
+                backgroundColor: 'rgba(168,255,101,0.10)',
+                fill: false,
+                tension: 0.1,
+                pointRadius: 0
+            }]
+        },
+        options: {plugins: {legend: { display: false } }, responsive: true}
+    });
+
+    // MA (SMA, EMA, WMA, BB)
+    new Chart(document.getElementById('maChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [
+                { label: 'SMA 20', data: {{ sma_values|tojson }}, borderColor: '#A8FF65', fill:false, pointRadius:0 },
+                { label: 'EMA 20', data: {{ ema_values|tojson }}, borderColor: '#ff6b6b', fill:false, pointRadius:0 },
+                { label: 'WMA 20', data: {{ wma_values|tojson }}, borderColor: '#1e90ff', fill:false, pointRadius:0 },
+                { label: 'BB Upper', data: {{ bb_upper|tojson }}, borderColor: '#ffffff', borderDash:[5,5], fill:false, pointRadius:0 },
+                { label: 'BB Lower', data: {{ bb_lower|tojson }}, borderColor: '#ffffff', borderDash:[5,5], fill:false, pointRadius:0 }
+            ]
+        },
+        options: {plugins: {legend: { display: true } }, responsive: true}
+    });
+
+    // VOLUME MA
+    new Chart(document.getElementById('vmaChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ labels|tojson }},
+            datasets: [
+                { label: 'Volume', data: {{ volume_values|tojson }}, borderColor: '#E84118', fill:false, pointRadius:0 },
+                { label: 'VMA 20', data: {{ vma_values|tojson }}, borderColor: '#A8FF65', fill:false, pointRadius:0 }
+            ]
+        },
+        options: {plugins: {legend: { display: true } }, responsive: true}
+    });
+
+
+
+</script>
+{% endblock %}
+
