@@ -8,6 +8,11 @@ import pandas as pd
 import pandas_ta as ta
 import os
 
+import requests
+DATA_SERVICE_URL = "http://127.0.0.1:5001"
+ANALYSIS_SERVICE_URL = "http://127.0.0.1:5002"
+
+
 from tensorflow.keras.models import Sequential
 from tensorflow.keras.layers import LSTM, Dense, Dropout
 import numpy as np
@@ -133,7 +138,11 @@ def show_coin(coin_name):
     day = request.args.get("day", type=int)
 
     # 1) podatoci za baza preku Repository
-    rows = repositories.get_coin_prices(coin_name)
+    resp = requests.get(f"{DATA_SERVICE_URL}/api/coins/{coin_name}/prices")
+    if resp.status_code != 200:
+        rows = []
+    else:
+        rows = resp.json().get("prices", [])
 
     if not rows:
         coin_shortcut = coin_name.upper()
@@ -144,9 +153,8 @@ def show_coin(coin_name):
             labels=[], open_values=[], high_values=[], low_values=[],
             close_values=[], volume_values=[],
             rsi_values=[], macd_values=[], stoch_values=[],
-            adx_values=[], cci_values=[],
-            sma_values=[], ema_values=[], wma_values=[],
-            bb_upper=[], bb_lower=[], vma_values=[],
+            adx_values=[], cci_values=[], sma_values=[], ema_values=[],
+            wma_values=[], bb_upper=[], bb_lower=[], vma_values=[],
             signal_values=[],
             mode=mode, year=year, month=month, day=day,
             next_price=None, lstm_next_date=None,
@@ -154,12 +162,9 @@ def show_coin(coin_name):
             predict=predict, lstm_allowed=False
         )
 
-    # 2) DataFrame + indikatori + signali preku Service
-    df = services.build_dataframe_from_rows(rows)
-    df = services.calculate_indicators(df)
-    df = services.add_signals(df)
-
-    # 3) filter po vreme
+    # 2) lokalno filtriranje po datum
+    df = pd.DataFrame(rows)
+    df["date"] = pd.to_datetime(df["date"])
     df = services.filter_by_mode(df, mode, year, month, day)
 
     if df.empty:
@@ -169,37 +174,58 @@ def show_coin(coin_name):
             coin_name=coin_name,
             coin_shortcut=coin_shortcut,
             labels=[], open_values=[], high_values=[], low_values=[],
-            close_values=[], volume_values=[],
-            rsi_values=[], macd_values=[], stoch_values=[],
-            adx_values=[], cci_values=[],
-            sma_values=[], ema_values=[], wma_values=[],
-            bb_upper=[], bb_lower=[], vma_values=[],
-            signal_values=[],
-            mode=mode, year=year, month=month, day=day,
-            next_price=None, lstm_next_date=None,
+            close_values=[], volume_values=[], rsi_values=[], macd_values=[],
+            stoch_values=[], adx_values=[], cci_values=[], sma_values=[],
+            ema_values=[], wma_values=[], bb_upper=[], bb_lower=[],
+            vma_values=[], signal_values=[], mode=mode, year=year,
+            month=month, day=day, next_price=None, lstm_next_date=None,
             lstm_rmse=None, lstm_mape=None, lstm_r2=None,
             predict=predict, lstm_allowed=False
         )
 
-    # 4) podgotovka na listi za grafici
-    chart_data = services.prepare_chart_lists(df)
-    coin_shortcut = coin_name.upper()
+    # 3) podgotovka na podatoci za  analysis_service
+    filtered_rows = [
+        {
+            "date": d.strftime("%Y-%m-%d"),
+            "open": float(o),
+            "high": float(h),
+            "low": float(l),
+            "close": float(c),
+            "volume": float(v),
+        }
+        for d, o, h, l, c, v in zip(
+            df["date"], df["open"], df["high"], df["low"],
+            df["close"], df["volume"]
+        )
+    ]
 
-    # 5) LSTM predviduvanje
-    next_price, lstm_next_date, lstm_rmse, lstm_mape, lstm_r2, lstm_allowed = \
-        services.lstm_predict_next(df, chart_data["labels"], mode, predict)
+    # 4) povik do analysis_service za indikatori
+    resp_ind = requests.post(
+        f"{ANALYSIS_SERVICE_URL}/api/indicators",
+        json={"prices": filtered_rows},
+    )
+    chart_data = resp_ind.json()
+
+    # 5)povik do analysis_service za LSTM
+    resp_lstm = requests.post(
+        f"{ANALYSIS_SERVICE_URL}/api/lstm",
+        json={"prices": filtered_rows, "mode": mode, "predict": predict},
+    )
+    lstm_data = resp_lstm.json()
+
+    coin_shortcut = coin_name.upper()
 
     return render_template(
         "firstCoinWiew.html",
         coin_name=coin_name,
         coin_shortcut=coin_shortcut,
         mode=mode, year=year, month=month, day=day,
-        next_price=next_price,
-        lstm_next_date=lstm_next_date,
-        lstm_rmse=lstm_rmse,
-        lstm_mape=lstm_mape,
-        lstm_r2=lstm_r2,
+        next_price=lstm_data.get("next_price"),
+        lstm_next_date=lstm_data.get("next_date"),
+        lstm_rmse=lstm_data.get("rmse"),
+        lstm_mape=lstm_data.get("mape"),
+        lstm_r2=lstm_data.get("r2"),
         predict=predict,
-        lstm_allowed=lstm_allowed,
+        lstm_allowed=lstm_data.get("allowed", False),
         **chart_data
     )

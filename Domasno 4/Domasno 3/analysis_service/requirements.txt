@@ -1,0 +1,6 @@
+Flask==3.0.0
+pandas
+pandas_ta
+numpy
+scikit-learn
+tensorflow
