@@ -1,17 +1,17 @@
 # website/repositories.py
 import sqlite3
 
-# Патека до базата
+# Pateka do bazata
 DB_PATH = "kod_Kripto_final.db"
 
 
 def get_db_connection():
-    """Отвора нова конекција кон SQLite базата."""
+    """Otvara nova konekcija kon SQLite bazata."""
     return sqlite3.connect(DB_PATH)
 
 
 def get_all_coin_names():
-    """Ги враќа сите различни имиња на криптовалути од табелата crypto_prices."""
+    """gi vrakja site razlicni iminja na kriptovaluti crypto_prices."""
     conn = get_db_connection()
     cur = conn.cursor()
     cur.execute("SELECT DISTINCT crypto FROM crypto_prices")
@@ -21,7 +21,7 @@ def get_all_coin_names():
 
 
 def get_coin_prices(coin_name: str):
-    """Ги враќа сите редови (date, open, high, low, close, volume) за една валута."""
+    """gi vrakja site redovi  (date, open, high, low, close, volume) za edna valuta."""
     conn = get_db_connection()
     cur = conn.cursor()
     cur.execute(
@@ -39,7 +39,7 @@ def get_coin_prices(coin_name: str):
 
 
 def get_last_price_date(coin_name: str):
-    """Го враќа последниот датум за дадена валута од crypto_prices."""
+    """go vrakja posledniot datum za dadena valuta od  crypto_prices."""
     conn = get_db_connection()
     cur = conn.cursor()
     cur.execute(
@@ -52,7 +52,7 @@ def get_last_price_date(coin_name: str):
 
 
 def get_symbol_for_coin(coin_name: str):
-    """Го враќа симболот (BTC, ETH, ...) од табелата crypto_list за дадено име."""
+    """go vrakja simbolot (BTC, ETH, ...)od tabelata crypto_list za dadeno ime."""
     conn = get_db_connection()
     cur = conn.cursor()
     cur.execute(
@@ -65,7 +65,7 @@ def get_symbol_for_coin(coin_name: str):
 
 
 def insert_ignore_df(df, conn):
-    """Вметнува редови од DataFrame во crypto_prices, со IGNORE ако постојат."""
+    """vmetnuva redovi od  DataFrame vo crypto_prices, so  IGNORE ako postojat."""
     cur = conn.cursor()
     data = df.to_records(index=False)
     cur.executemany(
@@ -80,7 +80,7 @@ def insert_ignore_df(df, conn):
 
 
 def get_coin_rows_for_csv(coin_name: str):
-    """Ги враќа редовите за дадена валута за CSV export."""
+    """gi vrakja redovite za dadena valuta za CSV export."""
     conn = get_db_connection()
     cur = conn.cursor()
     cur.execute(

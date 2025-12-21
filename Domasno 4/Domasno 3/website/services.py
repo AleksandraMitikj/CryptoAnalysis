@@ -14,10 +14,10 @@ from tensorflow.keras.models import Sequential
 from tensorflow.keras.layers import LSTM, Dense, Dropout
 
 
-# ---------- Помошни функции за DataFrame ----------
+# ---------- Pomosni funkcii za DataFrame ----------
 
 def build_dataframe_from_rows(rows):
-    """Прави DataFrame од редови (date, open, high, low, close, volume)."""
+    """pravi data frame od redovi (date, open, high, low, close, volume)."""
     df = pd.DataFrame(
         rows,
         columns=["date", "open", "high", "low", "close", "volume"],
@@ -26,10 +26,10 @@ def build_dataframe_from_rows(rows):
     return df
 
 
-# ---------- Индикатори и сигнали ----------
+# ---------- Indikatori i signali  ----------
 
 def calculate_indicators(df):
-    """Ги пресметува техничките индикатори и moving averages."""
+    """gi presmetuva tehnickite indikatori i moving averages."""
     # Oscilatori
     df["RSI"] = ta.rsi(df["close"], length=14)
 
@@ -56,14 +56,14 @@ def calculate_indicators(df):
     df["BB_LOWER"] = bb.iloc[:, 0]
     df["BB_UPPER"] = bb.iloc[:, 2]
 
-    # Volume MA
+    # Volume MA (moving averages)
     df["VMA_20"] = ta.sma(df["volume"], length=20)
 
     return df
 
 
 def add_signals(df):
-    """Додава BUY/SELL/HOLD сигнал врз основа на SMA_20."""
+    """Dodava BUY/SELL/HOLD signal vrz osnova na SMA_20."""
     def signal_row(row):
         if row["close"] > row["SMA_20"]:
             return "BUY"
@@ -75,10 +75,10 @@ def add_signals(df):
     return df
 
 
-# ---------- Филтрирање по време ----------
+# ---------- Filtriranje po vreme ----------
 
 def filter_by_mode(df, mode, year=None, month=None, day=None):
-    """Филтрира DataFrame по ден/месец/година во зависност од mode."""
+    """filtrira  DataFrame po ден/месец/година vo zavisnost od mode."""
     if mode == "date" and year and month and day:
         df = df[
             (df["date"].dt.year == year)
@@ -91,11 +91,11 @@ def filter_by_mode(df, mode, year=None, month=None, day=None):
         ]
     elif mode == "year" and year:
         df = df[df["date"].dt.year == year]
-    # mode == "all" -> без филтер
+    # mode == "all" -> bez filter
     return df
 
 
-# ---------- Подготовка за графици ----------
+# ---------- Podgotovka za grafici ----------
 
 def series_to_list_clean(s):
     """Серии со NaN -> листа со None (за JSON/grafik)."""
@@ -126,7 +126,7 @@ def prepare_chart_lists(df):
 
     signal_values = [x if x is not None else "" for x in df["signal"]]
 
-    # ако има само 1 точка, дуплирај за графиките да изгледаат нормално
+    # ako ima samo 1 tocka , dupliraj za grafikite  da moze da prikazat edna vrednost (1 den)
     if len(labels) == 1:
         labels *= 2
         open_values *= 2
@@ -168,7 +168,7 @@ def prepare_chart_lists(df):
     }
 
 
-# ---------- LSTM предвидување ----------
+# ---------- LSTM predviduvanje ----------
 
 def lstm_predict_next(df, labels, mode, predict):
     """
