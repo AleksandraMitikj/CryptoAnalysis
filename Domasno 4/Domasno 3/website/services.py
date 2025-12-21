@@ -78,7 +78,7 @@ def add_signals(df):
 # ---------- Filtriranje po vreme ----------
 
 def filter_by_mode(df, mode, year=None, month=None, day=None):
-    """filtrira  DataFrame po ден/месец/година vo zavisnost od mode."""
+    """filtrira  DataFrame po den/mesec/godina vo zavisnost od mode."""
     if mode == "date" and year and month and day:
         df = df[
             (df["date"].dt.year == year)
@@ -98,12 +98,12 @@ def filter_by_mode(df, mode, year=None, month=None, day=None):
 # ---------- Podgotovka za grafici ----------
 
 def series_to_list_clean(s):
-    """Серии со NaN -> листа со None (за JSON/grafik)."""
+    """serii so  NaN -> listi so None (za JSON/grafik)."""
     return [None if pd.isna(x) else float(x) for x in s]
 
 
 def prepare_chart_lists(df):
-    """Враќа сите листи потребни за шаблонот firstCoinWiew.html."""
+    """vrakja site listi potrebni za shablonot  firstCoinWiew.html."""
     labels = df["date"].dt.strftime("%Y-%m-%d").tolist()
     open_values = df["open"].tolist()
     high_values = df["high"].tolist()
@@ -172,7 +172,7 @@ def prepare_chart_lists(df):
 
 def lstm_predict_next(df, labels, mode, predict):
     """
-    Го тренира LSTM моделот и враќа:
+    go trenira LSTM modelot i vrakja:
     next_price, next_date, rmse, mape, r2, lstm_allowed.
     """
     next_price = lstm_next_date = lstm_rmse = lstm_mape = lstm_r2 = None
