@@ -1,6 +1,6 @@
 # website/services.py
 import pandas as pd
-import pandas_ta as ta
+import pandas_ta_classic as ta
 from datetime import datetime, timedelta
 
 import numpy as np
@@ -27,73 +27,105 @@ def build_dataframe_from_rows(rows):
 
 
 # ---------- Indikatori i signali  ----------
-
 def calculate_indicators(df):
-    """gi presmetuva tehnickite indikatori i moving averages."""
-    # Oscilatori
+    df["close"] = pd.to_numeric(df["close"], errors="coerce")
+    df["high"] = pd.to_numeric(df["high"], errors="coerce")
+    df["low"] = pd.to_numeric(df["low"], errors="coerce")
+    df["volume"] = pd.to_numeric(df["volume"], errors="coerce")
+
+    df = df.dropna(subset=["close"]).copy()
+
     df["RSI"] = ta.rsi(df["close"], length=14)
 
-    macd_df = ta.macd(df["close"], fast=12, slow=26, signal=9)
-    df["MACD"] = macd_df[macd_df.columns[0]] if macd_df is not None else pd.NA
+    ema_fast = df["close"].ewm(span=12, adjust=False).mean()
+    ema_slow = df["close"].ewm(span=26, adjust=False).mean()
+    macd_line = ema_fast - ema_slow
+    df["MACD"] = macd_line
 
     stoch_df = ta.stoch(df["high"], df["low"], df["close"])
     df["STOCH_K"] = (
         stoch_df[stoch_df.columns[0]] if stoch_df is not None else pd.NA
     )
 
+
     adx_df = ta.adx(df["high"], df["low"], df["close"])
     df["ADX"] = adx_df[adx_df.columns[0]] if adx_df is not None else pd.NA
 
     df["CCI"] = ta.cci(df["high"], df["low"], df["close"], length=20)
 
-    # Moving averages
+
     df["SMA_20"] = ta.sma(df["close"], length=20)
     df["EMA_20"] = ta.ema(df["close"], length=20)
     df["WMA_20"] = ta.wma(df["close"], length=20)
 
-    # Bollinger bands
-    bb = ta.bbands(df["close"], length=20, std=2)
-    df["BB_LOWER"] = bb.iloc[:, 0]
-    df["BB_UPPER"] = bb.iloc[:, 2]
 
-    # Volume MA (moving averages)
+    bb = ta.bbands(df["close"], length=20, std=2)
+    if bb is not None:
+        df["BB_LOWER"] = bb.iloc[:, 0]
+        df["BB_UPPER"] = bb.iloc[:, 2]
+    else:
+        df["BB_LOWER"] = pd.NA
+        df["BB_UPPER"] = pd.NA
+
+
     df["VMA_20"] = ta.sma(df["volume"], length=20)
 
     return df
 
 
 def add_signals(df):
-    """Dodava BUY/SELL/HOLD signal vrz osnova na SMA_20."""
     def signal_row(row):
-        if row["close"] > row["SMA_20"]:
+        sma = row.get("SMA_20")
+        price = row.get("close")
+
+        if sma is None or pd.isna(sma) or price is None or pd.isna(price):
+            return "HOLD"
+
+        if price > sma:
             return "BUY"
-        if row["close"] < row["SMA_20"]:
+        if price < sma:
             return "SELL"
         return "HOLD"
 
     df["signal"] = df.apply(signal_row, axis=1)
     return df
 
-
-# ---------- Filtriranje po vreme ----------
-
 def filter_by_mode(df, mode, year=None, month=None, day=None):
-    """filtrira  DataFrame po den/mesec/godina vo zavisnost od mode."""
+    print("FILTER_START:", mode, year, month, day, flush=True)
+
+    if df.empty:
+        print("FILTER: empty DF at start", flush=True)
+        return df
+
+    if not pd.api.types.is_datetime64_any_dtype(df["date"]):
+        df["date"] = pd.to_datetime(df["date"])
+
     if mode == "date" and year and month and day:
-        df = df[
-            (df["date"].dt.year == year)
-            & (df["date"].dt.month == month)
-            & (df["date"].dt.day == day)
-        ]
+        year, month, day = int(year), int(month), int(day)
+        df = df[(df["date"].dt.year == year) &
+                (df["date"].dt.month == month) &
+                (df["date"].dt.day == day)]
+        print("FILTER_DATE_AFTER:", year, month, day, "rows_out:", len(df), flush=True)
+
     elif mode == "month" and year and month:
-        df = df[
-            (df["date"].dt.year == year) & (df["date"].dt.month == month)
-        ]
+        year, month = int(year), int(month)
+        df = df[(df["date"].dt.year == year) &
+                (df["date"].dt.month == month)]
+        print("FILTER_MONTH_AFTER:", year, month, "rows_out:", len(df), flush=True)
+
     elif mode == "year" and year:
+        year = int(year)
         df = df[df["date"].dt.year == year]
-    # mode == "all" -> bez filter
+        print("FILTER_YEAR_AFTER:", year, "rows_out:", len(df), flush=True)
+
     return df
 
+def debug_data(df):
+    print("ROWS_AFTER_FILTER:", len(df), flush=True)
+    if len(df) > 0:
+        print("FIRST_5_CLOSE:", df['close'].head().tolist(), flush=True)
+        print("HAS_NONE_CLOSE:", df['close'].isna().any(), flush=True)
+    return df
 
 # ---------- Podgotovka za grafici ----------
 
@@ -103,7 +135,6 @@ def series_to_list_clean(s):
 
 
 def prepare_chart_lists(df):
-    """vrakja site listi potrebni za shablonot  firstCoinWiew.html."""
     labels = df["date"].dt.strftime("%Y-%m-%d").tolist()
     open_values = df["open"].tolist()
     high_values = df["high"].tolist()
@@ -171,10 +202,6 @@ def prepare_chart_lists(df):
 # ---------- LSTM predviduvanje ----------
 
 def lstm_predict_next(df, labels, mode, predict):
-    """
-    go trenira LSTM modelot i vrakja:
-    next_price, next_date, rmse, mape, r2, lstm_allowed.
-    """
     next_price = lstm_next_date = lstm_rmse = lstm_mape = lstm_r2 = None
     lstm_allowed = (mode == "all")
 

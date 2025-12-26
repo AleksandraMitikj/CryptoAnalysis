@@ -1,0 +1,39 @@
+version: "3.9"
+
+services:
+#  data_service:
+#    image: ivamitevska/crypto-data-service:latest
+#    container_name: crypto-data-service
+#    ports:
+#      - "5001:5001"
+  data_service:
+    build: ./data_service
+    image: ivamitevska/crypto-data-service:latest
+    container_name: crypto-data-service
+    ports:
+      - "5001:5001"
+#    volumes:
+#      - ./kod_Kripto_final.db:/app/../kod_Kripto_final.db
+
+  analysis_service:
+#    build: ./analysis_service
+    image: ivamitevska/crypto-analysis-service:latest
+    container_name: crypto-analysis-service
+    ports:
+      - "5002:5002"
+
+  web_app:
+    build: .
+    image: ivamitevska/crypto-web-app:latest
+    container_name: crypto-web-app
+    ports:
+      - "5000:5000"
+    environment:
+#      DATA_SERVICE_URL: "https://crypto-data-service.jollycliff-8fcb1ccf.switzerlandnorth.azurecontainerapps.io"
+#      ANALYSIS_SERVICE_URL: "https://crypto-analysis-service.jollycliff-8fcb1ccf.switzerlandnorth.azurecontainerapps.io"
+     DATA_SERVICE_URL: "http://data_service:5001"
+     ANALYSIS_SERVICE_URL: "http://analysis_service:5002"
+    depends_on:
+      - data_service
+      - analysis_service
+

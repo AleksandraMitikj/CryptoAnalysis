@@ -1,6 +1,6 @@
 Flask==3.0.0
 pandas
-pandas_ta
+pandas-ta-classic
 numpy
 scikit-learn
 tensorflow

@@ -1,6 +1,6 @@
-# website/services.py
 import pandas as pd
-import pandas_ta as ta
+import pandas_ta_classic as ta
+
 from datetime import datetime, timedelta
 
 import numpy as np
@@ -27,20 +27,32 @@ def build_dataframe_from_rows(rows):
 
 
 # ---------- Indikatori i signali  ----------
-
 def calculate_indicators(df):
-    """gi presmetuva tehnickite indikatori i moving averages."""
+
+    df["close"] = pd.to_numeric(df["close"], errors="coerce")
+    df["high"] = pd.to_numeric(df["high"], errors="coerce")
+    df["low"] = pd.to_numeric(df["low"], errors="coerce")
+    df["volume"] = pd.to_numeric(df["volume"], errors="coerce")
+
+
+    df = df.dropna(subset=["close"]).copy()
+
     # Oscilatori
     df["RSI"] = ta.rsi(df["close"], length=14)
 
-    macd_df = ta.macd(df["close"], fast=12, slow=26, signal=9)
-    df["MACD"] = macd_df[macd_df.columns[0]] if macd_df is not None else pd.NA
+    # MACD
+    ema_fast = df["close"].ewm(span=12, adjust=False).mean()
+    ema_slow = df["close"].ewm(span=26, adjust=False).mean()
+    macd_line = ema_fast - ema_slow
+    df["MACD"] = macd_line
 
+    # STOCH
     stoch_df = ta.stoch(df["high"], df["low"], df["close"])
     df["STOCH_K"] = (
         stoch_df[stoch_df.columns[0]] if stoch_df is not None else pd.NA
     )
 
+    # ADX
     adx_df = ta.adx(df["high"], df["low"], df["close"])
     df["ADX"] = adx_df[adx_df.columns[0]] if adx_df is not None else pd.NA
 
@@ -60,15 +72,12 @@ def calculate_indicators(df):
         df["BB_LOWER"] = pd.NA
         df["BB_UPPER"] = pd.NA
 
-
-    # Volume MA (moving averages)
+    # Volume MA
     df["VMA_20"] = ta.sma(df["volume"], length=20)
 
     return df
 
-
 def add_signals(df):
-    """Dodava BUY/SELL/HOLD signal vrz osnova na SMA_20."""
     def signal_row(row):
         sma = row["SMA_20"]
         price = row["close"]
@@ -85,26 +94,44 @@ def add_signals(df):
     df["signal"] = df.apply(signal_row, axis=1)
     return df
 
-
-# ---------- Filtriranje po vreme ----------
-
 def filter_by_mode(df, mode, year=None, month=None, day=None):
-    """filtrira  DataFrame po den/mesec/godina vo zavisnost od mode."""
+    """filtrira DataFrame po den/mesec/godina vo zavisnost od mode."""
+    print("ANALYSIS_FILTER_ARGS:", mode, year, month, day)
+
+    if df.empty:
+        return df
+
+    if not pd.api.types.is_datetime64_any_dtype(df["date"]):
+        df["date"] = pd.to_datetime(df["date"])
+
     if mode == "date" and year and month and day:
+        year = int(year)
+        month = int(month)
+        day = int(day)
         df = df[
             (df["date"].dt.year == year)
             & (df["date"].dt.month == month)
             & (df["date"].dt.day == day)
         ]
     elif mode == "month" and year and month:
+        year = int(year)
+        month = int(month)
         df = df[
-            (df["date"].dt.year == year) & (df["date"].dt.month == month)
+            (df["date"].dt.year == year)
+            & (df["date"].dt.month == month)
         ]
     elif mode == "year" and year:
+        year = int(year)
         df = df[df["date"].dt.year == year]
-    # mode == "all" -> bez filter
+
     return df
 
+def debug_data(df):
+    print(" ANALYSIS_ROWS:", len(df), flush=True)
+    if len(df) > 0:
+        print("FIRST_5_CLOSE:", df['close'].head().tolist(), flush=True)
+        print("HAS_NONE_CLOSE:", df['close'].isna().any(), flush=True)
+    return df
 
 # ---------- Podgotovka za grafici ----------
 

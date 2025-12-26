@@ -1,1 +1,8 @@
+#Flask==3.0.0
+
+##### dodadeno za da raboti upload i download####
 Flask==3.0.0
+pandas>=1.5.0
+yfinance>=0.2.0
+numpy
+##############################

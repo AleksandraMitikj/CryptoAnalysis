@@ -1,0 +1,8 @@
+Flask==3.0.0
+pandas
+pandas-ta-classic
+numpy
+requests
+yfinance
+scikit-learn
+tensorflow
