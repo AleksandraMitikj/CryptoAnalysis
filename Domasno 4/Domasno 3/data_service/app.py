@@ -8,23 +8,12 @@ import pandas as pd
 import yfinance as yf
 import csv
 import io
-# from flask import Flask, jsonify, Response - stavimo ga gore, a ako se trgne ovoj del gore izbrishi Response samo
 #############################################
 
-# # Ова е фолдерот Domasno 4/Domasno 3/data_service
-# BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-#
-
-# Базата е во Domasno 4/Domasno 3/kod_Kripto_final.db
-# DB_PATH = os.path.join(BASE_DIR, "..", "kod_Kripto_final.db")
-# DB_PATH = os.path.abspath(DB_PATH)   # само за сигурно
-
 DB_PATH = "/app/kod_Kripto_final.db"
-
-print("DB_PATH =", DB_PATH)  # по желба, да видиш која патека користи
+print("DB_PATH =", DB_PATH)  # test za da se vidi koja pateka se koristi
 
 app = Flask(__name__)
-
 
 def get_db_connection():
     """Отвора конекција кон SQLite базата."""
@@ -81,6 +70,7 @@ def get_coin_prices(coin_name):
 #########ZA UPDATE I DOWNLOAD##########
 @app.route("/api/coins/<coin_name>/update", methods=["POST"])
 def api_update_coin(coin_name):
+    """Ажурира цени за коин од последниот датум до сега."""
     conn = get_db_connection()
     cur = conn.cursor()
 
@@ -99,7 +89,7 @@ def api_update_coin(coin_name):
         conn.close()
         return jsonify({"updated": 0})
 
-    # symbol
+    # naogjanje na symbol
     cur.execute("SELECT symbol FROM crypto_list WHERE name = ?", (coin_name,))
     row = cur.fetchone()
     symbol = row[0] if row else None
@@ -109,6 +99,7 @@ def api_update_coin(coin_name):
 
     ticker = symbol.upper() + "-USD"
 
+    #Prezemanje na novi podatoci od Yahoo Finance
     df = yf.download(
         ticker,
         start=start_date,
@@ -125,6 +116,7 @@ def api_update_coin(coin_name):
     df.columns = [c[0] if isinstance(c, tuple) else c for c in df.columns]
     df.reset_index(inplace=True)
 
+    #podkotuvanje na DataFrame za insert
     df = pd.DataFrame({
         "crypto": coin_name,
         "date": df["Date"].dt.strftime("%Y-%m-%d"),
@@ -135,6 +127,7 @@ def api_update_coin(coin_name):
         "volume": df["Volume"].astype(float),
     })
 
+    #insert vo baza ako ne postoi
     cur.executemany(
         """
         INSERT OR IGNORE INTO crypto_prices
@@ -150,6 +143,7 @@ def api_update_coin(coin_name):
 
 @app.route("/api/coins/<coin_name>/download", methods=["GET"])
 def api_download_coin(coin_name):
+    """Враќа CSV download за сите цени на коин."""
     conn = get_db_connection()
     cur = conn.cursor()
     cur.execute(

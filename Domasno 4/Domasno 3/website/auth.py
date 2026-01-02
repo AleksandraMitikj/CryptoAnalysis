@@ -7,34 +7,22 @@ import yfinance as yf
 import pandas as pd
 import pandas_ta_classic as ta
 from pandas_ta_classic import *
-
-
-#novoooo
 import requests
 import os
 
 DATA_SERVICE_URL = os.getenv("DATA_SERVICE_URL", "http://127.0.0.1:5001")
 ANALYSIS_SERVICE_URL = os.getenv("ANALYSIS_SERVICE_URL", "http://127.0.0.1:5002")
 
-#novoooo
 
 from tensorflow.keras.models import Sequential
 from tensorflow.keras.layers import LSTM, Dense, Dropout
 import numpy as np
 from sklearn.preprocessing import MinMaxScaler
 from sklearn.metrics import mean_squared_error, mean_absolute_percentage_error, r2_score
-
-####### ovoj e zakomntirano radi data_services
-# from . import repositories, services
-#########################
 from . import services
 
 # cuva url za da najdemo ....
 auth = Blueprint('auth', __name__)
-
-####### ovoj e zakomntirano radi data_services
-# DB_PATH = "kod_Kripto_final.db"
-############################
 
 
 #dodadeno za ltsm
@@ -54,26 +42,7 @@ def contact():
 def coinShow():
     return render_template("firstCoinWiew.html")
 
-
-# @auth.route('/coins/<coin_name>/download')
-# def download_coin_data(coin_name):
-#     rows = repositories.get_coin_rows_for_csv(coin_name)
-#
-#     output = io.StringIO()
-#     writer = csv.writer(output)
-#     writer.writerow(["date", "open", "high", "low", "close", "volume"])
-#     writer.writerows(rows)
-#
-#     response = make_response(output.getvalue())
-#     output.close()
-#
-#     filename = f"{coin_name}_data.csv"
-#     response.headers["Content-Disposition"] = f"attachment; filename={filename}"
-#     response.headers["Content-Type"] = "text/csv; charset=utf-8"
-#
-#     return response
-
-############### DODADENO ZA DA RABOTI U DATA_SERVICES##############
+############### PROMENETA FUNKCIJA ZA DA RABOTI VO DATA_SERVICES##############
 @auth.route('/coins/<coin_name>/download')
 def download_coin_data(coin_name):
     resp = requests.get(f"{DATA_SERVICE_URL}/api/coins/{coin_name}/download")
@@ -82,81 +51,15 @@ def download_coin_data(coin_name):
     response.headers["Content-Disposition"] = cd or f"attachment; filename={coin_name}_data.csv"
     response.headers["Content-Type"] = "text/csv; charset=utf-8"
     return response
-######################################################################
 
-####### ovoj e zakomntirano radi data_services###########
-# def insert_ignore_df(df, conn):
-#     cur = conn.cursor()
-#     data = df.to_records(index=False)
-#     cur.executemany("""
-#         INSERT OR IGNORE INTO crypto_prices
-#         (crypto, date, open, high, low, close, volume)
-#         VALUES (?, ?, ?, ?, ?, ?, ?)
-#     """, data)
-#     conn.commit()
-##################################
 
-######################################
-# @auth.route('/coins/<coin_name>/update')
-# def update_coin_data(coin_name):
-#     import yfinance as yf #novo
-#     from .repositories import get_db_connection, get_last_price_date, get_symbol_for_coin, insert_ignore_df
-#
-#     conn = get_db_connection()
-#     last_date = get_last_price_date(coin_name)
-#
-#     if last_date:
-#         start_date = (datetime.strptime(last_date[:10], "%Y-%m-%d") + timedelta(days=1)).strftime("%Y-%m-%d")
-#     else:
-#         start_date = "2015-01-01"
-#
-#     end_date = datetime.now().strftime("%Y-%m-%d")
-#
-#     if start_date >= end_date:
-#         conn.close()
-#         return redirect(url_for('auth.show_coin', coin_name=coin_name))
-#
-#     symbol = get_symbol_for_coin(coin_name)
-#     if not symbol:
-#         conn.close()
-#         return redirect(url_for('auth.show_coin', coin_name=coin_name))
-#
-#     ticker = symbol.upper() + "-USD"
-#
-#     df = yf.download(
-#         ticker,
-#         start=start_date,
-#         end=end_date,
-#         interval="1d",
-#         auto_adjust=False,
-#         progress=False
-#     )
-#
-#     if not df.empty:
-#         df.columns = [c[0] if isinstance(c, tuple) else c for c in df.columns]
-#         df.reset_index(inplace=True)
-#
-#         df = pd.DataFrame({
-#             "crypto": coin_name,
-#             "date": df["Date"].dt.strftime("%Y-%m-%d"),
-#             "open": df["Open"].astype(float),
-#             "high": df["High"].astype(float),
-#             "low": df["Low"].astype(float),
-#             "close": df["Close"].astype(float),
-#             "volume": df["Volume"].astype(float),
-#         })
-#
-#         insert_ignore_df(df, conn)
-#
-#     conn.close()
-#     return redirect(url_for('auth.show_coin', coin_name=coin_name))
-############### DODADENO ZA DA RABOTI U DATA_SERVICES##############
+############### PROMENETA FUNKCIJA ZA DA RABOTI VO DATA_SERVICES##############
 @auth.route('/coins/<coin_name>/update')
 def update_coin_data(coin_name):
     resp = requests.post(f"{DATA_SERVICE_URL}/api/coins/{coin_name}/update")
     # по желба: print(resp.status_code, resp.text)
     return redirect(url_for('auth.show_coin', coin_name=coin_name))
-########################################################################
+
 
 @auth.route('/coins/<coin_name>')
 def show_coin(coin_name):

@@ -1,5 +1,6 @@
-# # website/repositories.py
-# ##################### MOMENTALNO NISTO NE SE KORISTI OD TUJA zatoj sto sve e prebaceno u data_services
+
+#Ovoj fajl ne se koristi povekje, bidejkji se e prefrleno vo data_services, za da moze da raboti na Azure#
+
 # import sqlite3
 #
 # #novooooooooo

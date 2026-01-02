@@ -1,8 +1,6 @@
-# website/services.py
 import pandas as pd
 import pandas_ta_classic as ta
 from datetime import datetime, timedelta
-
 import numpy as np
 from sklearn.preprocessing import MinMaxScaler
 from sklearn.metrics import (
@@ -74,6 +72,7 @@ def calculate_indicators(df):
 
 
 def add_signals(df):
+    """Додава BUY/SELL/HOLD сигнали базирано на SMA_20 vs close."""
     def signal_row(row):
         sma = row.get("SMA_20")
         price = row.get("close")
@@ -91,6 +90,7 @@ def add_signals(df):
     return df
 
 def filter_by_mode(df, mode, year=None, month=None, day=None):
+    """Филтрира DataFrame: date/month/year."""
     print("FILTER_START:", mode, year, month, day, flush=True)
 
     if df.empty:
@@ -127,14 +127,15 @@ def debug_data(df):
         print("HAS_NONE_CLOSE:", df['close'].isna().any(), flush=True)
     return df
 
-# ---------- Podgotovka za grafici ----------
 
+# ---------- Podgotovka za grafici ----------
 def series_to_list_clean(s):
     """serii so  NaN -> listi so None (za JSON/grafik)."""
     return [None if pd.isna(x) else float(x) for x in s]
 
 
 def prepare_chart_lists(df):
+    """Подготвува листи за Chart.js (сите индикатори + signali)."""
     labels = df["date"].dt.strftime("%Y-%m-%d").tolist()
     open_values = df["open"].tolist()
     high_values = df["high"].tolist()
@@ -157,7 +158,7 @@ def prepare_chart_lists(df):
 
     signal_values = [x if x is not None else "" for x in df["signal"]]
 
-    # ako ima samo 1 tocka , dupliraj za grafikite  da moze da prikazat edna vrednost (1 den)
+    # ako ima samo 1 tocka , dupliraj za graficite da moze da prikazat edna vrednost (1 den)
     if len(labels) == 1:
         labels *= 2
         open_values *= 2
@@ -200,8 +201,8 @@ def prepare_chart_lists(df):
 
 
 # ---------- LSTM predviduvanje ----------
-
 def lstm_predict_next(df, labels, mode, predict):
+    """LSTM предвидување на следна цена (само mode='all')."""
     next_price = lstm_next_date = lstm_rmse = lstm_mape = lstm_r2 = None
     lstm_allowed = (mode == "all")
 

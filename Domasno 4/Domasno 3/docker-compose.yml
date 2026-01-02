@@ -1,22 +1,16 @@
 version: "3.9"
 
 services:
-#  data_service:
-#    image: ivamitevska/crypto-data-service:latest
-#    container_name: crypto-data-service
-#    ports:
-#      - "5001:5001"
+
   data_service:
     build: ./data_service
     image: ivamitevska/crypto-data-service:latest
     container_name: crypto-data-service
     ports:
       - "5001:5001"
-#    volumes:
-#      - ./kod_Kripto_final.db:/app/../kod_Kripto_final.db
 
   analysis_service:
-#    build: ./analysis_service
+
     image: ivamitevska/crypto-analysis-service:latest
     container_name: crypto-analysis-service
     ports:

@@ -1,16 +1,3 @@
-#FROM python:3.11-slim
-#
-#WORKDIR /app
-#COPY requirements.txt .
-#RUN pip install --no-cache-dir -r requirements.txt
-#
-## цел проект за да ја најде базата ../kod_Kripto_final.db
-#COPY .. /project
-#WORKDIR /project/data_service
-#
-#EXPOSE 5001
-#CMD ["python", "app.py"]
-
 FROM python:3.11-slim
 
 # Работен директориум за data_service
